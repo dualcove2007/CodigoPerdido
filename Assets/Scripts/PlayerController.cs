@@ -106,6 +106,9 @@ public class PlayerController : MonoBehaviour
         touchJumpPressed = false;
         touchJumpReleased = false;
 
+        // Sin control mientras hay un diálogo abierto
+        if (DialogueSystem.IsOpen) { HorizontalInput = 0f; jumpPressed = false; }
+
         // --- Suelo ---
         IsGrounded = CheckGround();
 
