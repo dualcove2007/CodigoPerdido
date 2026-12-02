@@ -7,9 +7,11 @@ using UnityEditor.SceneManagement;
 
 /// <summary>
 /// Menú: CodigoPerdido > Organizar escena (Nivel 1)
-/// Ordena la jerarquía en grupos y coloca los objetos por zonas, apoyados en el suelo.
-/// Se puede ejecutar las veces que quieras: siempre deja todo en el mismo orden.
-/// Ctrl+Z deshace casi todo (aun así, haz commit antes).
+/// 1) CREA lo que falte (bugs, monedas, baterías, fragmentos, checkpoints) a partir de los prefabs.
+/// 2) Ordena la jerarquía en grupos y coloca todo por zonas, apoyado en el suelo.
+/// 3) Genera los obstáculos y plataformas (pinchos, barreras glitch, plataformas sólidas y glitch).
+/// Se puede ejecutar las veces que quieras: siempre deja todo en el mismo orden y lo generado
+/// (objetos "Gen_...") se borra y se vuelve a crear. Ctrl+Z deshace casi todo (aun así, haz commit antes).
 /// </summary>
 public static class OrganizarNivel
 {
@@ -17,6 +19,7 @@ public static class OrganizarNivel
     //  AJUSTA AQUÍ LAS POSICIONES (en unidades de Unity, eje X)
     //  Nivel de 96 unidades dividido en 5 zonas de 19.2:
     //  Z1 0-19.2 | Z2 19.2-38.4 | Z3 38.4-57.6 | Z4 57.6-76.8 | Z5 76.8-96
+    //  Regla de diseño: en cada zona primero van los peligros y al FINAL el fragmento (la recompensa).
     // =====================================================================
     const float ZoneWidth = 19.2f;
     const float DefaultGroundTop = 3.15f;          // si no encuentra el objeto "Suelo"
@@ -28,20 +31,69 @@ public static class OrganizarNivel
 
     const float PlayerX = 2f;
     const float NpcX = 67f;                                              // Profesor Byte (Z4)
-    static readonly float[] BugX = { 14f, 30f, 44f, 52f, 24f, 36f, 48f, 56f };
-    static readonly float[] FlyingBugX = { 50f, 62f };
-    static readonly float[] CheckpointX = { 21f, 40f, 58.5f, 78f };
-    static readonly float[] FragmentX = { 34f, 54f, 90f };               // Z2, Z3, Z5
-    static readonly float[] BatteryX = { 47f, 70f };
 
-    // Monedas: grupos de 5 en arco
-    static readonly float[] CoinGroupX = { 8f, 24f, 44f, 64f, 82f };
-    const int CoinsPerGroup = 5;
+    // Enemigos (la zona de Byte, X 61-73, se deja libre de bugs rastreros para que hable tranquilo)
+    static readonly float[] BugX = { 14f, 18f, 30f, 35.5f, 42.5f, 51f, 55.5f, 74f, 88f, 91f };
+    const float BugPatrolDistance = 1.5f;                                // solo para los bugs NUEVOS
+    static readonly float[] FlyingBugX = { 50f, 62f, 86f };
+    const float FlyingBugHeight = 2.8f;                                  // altura media sobre el suelo
+
+    static readonly float[] CheckpointX = { 21f, 40f, 58.5f, 78f };
+
+    // Fragmentos: el ÚLTIMO de cada zona (Z2: techo de ingeniería, Z3: cafetería, Z5: al fondo de la cancha)
+    static readonly float[] FragmentX = { 38.2f, 55.5f, 93.5f };
+    static readonly float[] FragmentLift = { 5.2f, 3.0f, 0f };           // altura de la superficie donde reposa (0 = suelo)
+    const float ItemHeight = 1.0f;                                        // fragmentos y baterías sobre su superficie
+
+    static readonly float[] BatteryX = { 38.8f, 70f, 76.5f };
+
+    // Monedas: { x inicial, altura sobre el suelo del punto más bajo, cantidad, altura del arco }
     const float CoinSpacing = 1.3f;
-    const float CoinBaseHeight = 1.0f;     // altura sobre el suelo (centro de la moneda)
-    const float CoinArcHeight = 1.0f;      // cuánto sube el arco en el medio
-    const float ItemHeight = 1.0f;         // fragmentos y baterías sobre el suelo
-    const float FlyingBugHeight = 2.8f;    // altura media del Bug Volador sobre el suelo
+    static readonly float[][] CoinGroups =
+    {
+        // Z1
+        new[] {  7.0f, 1.0f, 5f, 1.0f }, new[] { 15.2f, 1.2f, 3f, 0.5f },
+        // Z2 (sobre la escalera y el techo)
+        new[] { 23.2f, 3.2f, 3f, 0.4f }, new[] { 27.5f, 4.6f, 3f, 0.4f }, new[] { 31.9f, 6.0f, 3f, 0.4f }, new[] { 35.9f, 6.0f, 2f, 0f },
+        // Z3 (sobre las plataformas glitch)
+        new[] { 45.2f, 3.9f, 5f, 0.8f },
+        // Z4
+        new[] { 60.8f, 1.0f, 4f, 0.5f }, new[] { 61.9f, 3.4f, 3f, 0.3f }, new[] { 70.9f, 3.4f, 3f, 0.3f },
+        // Z5
+        new[] { 82.4f, 1.2f, 4f, 0.9f }, new[] { 88.6f, 2.4f, 3f, 0.8f },
+    };
+
+    // Obstáculos { x centro, ancho }
+    static readonly float[][] Spikes = { new[] { 10f, 2f }, new[] { 26f, 4f }, new[] { 47f, 5f }, new[] { 84f, 4f } };
+    // Barreras glitch intermitentes (columnas altas que hay que cruzar cuando están apagadas) { x }
+    static readonly float[] Barriers = { 53f, 80.5f };
+    // Plataformas sólidas { x centro, altura de la superficie sobre el suelo, ancho }
+    static readonly float[][] Platforms =
+    {
+        new[] { 24f, 2.4f, 3f }, new[] { 28.5f, 3.8f, 3f }, new[] { 33f, 5.2f, 3f }, new[] { 37.5f, 5.2f, 4f },   // Z2: escalera al techo
+        new[] { 55.5f, 3.0f, 4f },                                                                                  // Z3: sobre ella, el fragmento
+        new[] { 63f, 2.6f, 3f }, new[] { 72f, 2.6f, 3f },                                                           // Z4
+    };
+    // Plataformas glitch { x centro, altura superficie, ancho, 1 = empieza visible / 0 = empieza invisible }
+    static readonly float[][] GlitchPlatforms =
+    {
+        new[] { 45.7f, 3.0f, 2f, 1f }, new[] { 48.3f, 3.0f, 2f, 0f },     // Z3 sobre los pinchos
+        new[] { 82.9f, 3.0f, 2f, 1f }, new[] { 85.1f, 3.0f, 2f, 0f },     // Z5 sobre los pinchos
+    };
+
+    const float SpikeHeight = 0.6f;
+    const float BarrierHeight = 7.6f;
+    const float PlatformThickness = 0.48f;
+    const string GeneratedPrefix = "Gen_";
+    const string ArtFolder = "Assets/Art/obstaculos/";
+
+    const string PrefabBug = "Assets/Prefabs/bug_rastrero.prefab";
+    const string PrefabFlyer = "Assets/Prefabs/bug_volador.prefab";
+    const string PrefabCoin = "Assets/Prefabs/Moneda.prefab";
+    const string PrefabBattery = "Assets/Prefabs/Bateria.prefab";
+    const string PrefabFragment = "Assets/Prefabs/Fragmento.prefab";
+    const string CheckpointOff = "Assets/Art/objetos/checkpoint_inactivo.png";
+    const string CheckpointOn = "Assets/Art/objetos/checkpoint_activo.png";
 
     // Nombres de los grupos, en el orden en que quedan en la Hierarchy
     const string gEntorno = "--- ENTORNO ---";
@@ -50,10 +102,11 @@ public static class OrganizarNivel
     const string gColeccionables = "--- COLECCIONABLES ---";
     const string gCheckpoints = "--- CHECKPOINTS ---";
     const string gObstaculos = "--- OBSTACULOS ---";
+    const string gPlataformas = "--- PLATAFORMAS ---";
     const string gZonas = "--- ZONAS (guias) ---";
     const string gManagers = "--- MANAGERS ---";
     static readonly string[] GroupOrder =
-        { gEntorno, gPersonajes, gEnemigos, gColeccionables, gCheckpoints, gObstaculos, gZonas, gManagers };
+        { gEntorno, gPersonajes, gEnemigos, gColeccionables, gCheckpoints, gObstaculos, gPlataformas, gZonas, gManagers };
 
     const string UndoName = "Organizar escena";
 
@@ -70,6 +123,15 @@ public static class OrganizarNivel
         // --- grupos
         Dictionary<string, Transform> groups = new Dictionary<string, Transform>();
         foreach (string n in GroupOrder) groups[n] = Group(n);
+
+        // --- CREAR lo que falte (a partir de los prefabs) antes de colocar
+        int created = 0;
+        created += EnsureInstances<EnemyPatrol>(PrefabBug, BugX.Length, null, e => e.patrolDistance = BugPatrolDistance);
+        created += EnsureInstances<FlyingEnemy>(PrefabFlyer, FlyingBugX.Length, null, null);
+        created += EnsureInstances<Collectible>(PrefabCoin, TotalCoins(), c => c.type == CollectibleType.Coin, null);
+        created += EnsureInstances<Collectible>(PrefabFragment, FragmentX.Length, c => c.type == CollectibleType.Fragment, null);
+        created += EnsureInstances<Collectible>(PrefabBattery, BatteryX.Length, c => c.type == CollectibleType.Battery, null);
+        created += EnsureCheckpoints(CheckpointX.Length);
 
         // --- ENTORNO (objetos raíz por nombre)
         foreach (GameObject go in SceneManager.GetActiveScene().GetRootGameObjects())
@@ -137,22 +199,19 @@ public static class OrganizarNivel
         }
         coins = Sorted(coins); fragments = Sorted(fragments); batteries = Sorted(batteries);
 
+        List<Vector2> coinSlots = CoinPositions(groundTop);
         for (int i = 0; i < coins.Count; i++)
         {
             Reparent(coins[i].transform, groups[gColeccionables]);
             Rename(coins[i].gameObject, "Moneda_" + (i + 1).ToString("00"));
-            int g = i / CoinsPerGroup, idx = i % CoinsPerGroup;
-            if (g >= CoinGroupX.Length) { Debug.LogWarning("[Organizar] No hay grupo para " + coins[i].name, coins[i]); warnings++; continue; }
-            float x = CoinGroupX[g] + idx * CoinSpacing;
-            float t = CoinsPerGroup > 1 ? (float)idx / (CoinsPerGroup - 1) : 0f;
-            float y = groundTop + CoinBaseHeight + CoinArcHeight * Mathf.Sin(Mathf.PI * t);
-            PlaceAt(coins[i].transform, x, y);
+            if (i >= coinSlots.Count) { Debug.LogWarning("[Organizar] No hay posición para " + coins[i].name + " (agrega un grupo a CoinGroups).", coins[i]); warnings++; continue; }
+            PlaceAt(coins[i].transform, coinSlots[i].x, coinSlots[i].y);
         }
         for (int i = 0; i < fragments.Count; i++)
         {
             Reparent(fragments[i].transform, groups[gColeccionables]);
             Rename(fragments[i].gameObject, "Fragmento_" + (i + 1).ToString("00"));
-            if (i < FragmentX.Length) PlaceAt(fragments[i].transform, FragmentX[i], groundTop + ItemHeight);
+            if (i < FragmentX.Length) PlaceAt(fragments[i].transform, FragmentX[i], groundTop + FragmentLift[i] + ItemHeight);
             else { Debug.LogWarning("[Organizar] No hay posición para " + fragments[i].name, fragments[i]); warnings++; }
         }
         for (int i = 0; i < batteries.Count; i++)
@@ -176,6 +235,9 @@ public static class OrganizarNivel
         // --- OBSTACULOS (solo se agrupan; tú decides dónde van)
         foreach (Hazard c in All<Hazard>()) Reparent(c.transform, groups[gObstaculos]);
         foreach (GlitchPlatform c in All<GlitchPlatform>()) Reparent(c.transform, groups[gObstaculos]);
+
+        // --- OBSTACULOS y PLATAFORMAS generados (se borran y se recrean en cada ejecución)
+        int generated = GenerateObstacles(groups[gObstaculos], groups[gPlataformas], groundTop);
 
         // --- ZONAS (marcadores para ver dónde empieza cada una)
         for (int i = 0; i < ZoneNames.Length; i++)
@@ -202,7 +264,267 @@ public static class OrganizarNivel
         Debug.Log("[Organizar] Listo. Suelo en Y=" + groundTop.ToString("0.00") + " | monedas: " + coins.Count +
                   ", fragmentos: " + fragments.Count + ", baterías: " + batteries.Count +
                   ", bugs: " + (bugs.Count + flyers.Count) + ", checkpoints: " + cps.Count +
+                  " | creados: " + created + ", obstáculos/plataformas generados: " + generated +
                   " | avisos: " + warnings + ". Guarda la escena (Ctrl+S).");
+    }
+
+    // ------------------------------------------------------------------ crear lo que falta
+
+    static int TotalCoins()
+    {
+        int n = 0;
+        foreach (float[] g in CoinGroups) n += Mathf.RoundToInt(g[2]);
+        return n;
+    }
+
+    /// <summary>Posición (x, y) de cada moneda, grupo por grupo, en un arco suave.</summary>
+    static List<Vector2> CoinPositions(float groundTop)
+    {
+        List<Vector2> list = new List<Vector2>();
+        foreach (float[] g in CoinGroups)
+        {
+            int n = Mathf.RoundToInt(g[2]);
+            for (int i = 0; i < n; i++)
+            {
+                float t = n > 1 ? (float)i / (n - 1) : 0f;
+                float x = g[0] + i * CoinSpacing;
+                float y = groundTop + g[1] + g[3] * Mathf.Sin(Mathf.PI * t);
+                list.Add(new Vector2(x, y));
+            }
+        }
+        return list;
+    }
+
+    /// <summary>Si hay menos de 'needed' objetos (que cumplan 'match'), instancia el prefab hasta llegar.</summary>
+    static int EnsureInstances<T>(string prefabPath, int needed, System.Predicate<T> match, System.Action<T> setup) where T : Component
+    {
+        int have = 0;
+        foreach (T c in All<T>()) if (match == null || match(c)) have++;
+        if (have >= needed) return 0;
+
+        GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath);
+        if (prefab == null)
+        {
+            Debug.LogWarning("[Organizar] No encontré el prefab " + prefabPath + ". No se crearon " + typeof(T).Name + " nuevos.");
+            return 0;
+        }
+
+        int made = 0;
+        for (int i = have; i < needed; i++)
+        {
+            GameObject go = (GameObject)PrefabUtility.InstantiatePrefab(prefab, SceneManager.GetActiveScene());
+            Undo.RegisterCreatedObjectUndo(go, UndoName);
+            T comp = go.GetComponentInChildren<T>();
+            if (comp != null && setup != null) setup(comp);
+            made++;
+        }
+        return made;
+    }
+
+    /// <summary>Checkpoints: clona uno existente; si no hay ninguno, lo construye con los sprites del proyecto.</summary>
+    static int EnsureCheckpoints(int needed)
+    {
+        List<Checkpoint> existing = All<Checkpoint>();
+        int made = 0;
+        for (int i = existing.Count; i < needed; i++)
+        {
+            GameObject go;
+            if (existing.Count > 0)
+            {
+                go = UnityEngine.Object.Instantiate(existing[0].gameObject);
+            }
+            else
+            {
+                Sprite off = AssetDatabase.LoadAssetAtPath<Sprite>(CheckpointOff);
+                Sprite on = AssetDatabase.LoadAssetAtPath<Sprite>(CheckpointOn);
+                if (off == null) { Debug.LogWarning("[Organizar] No encontré " + CheckpointOff + ". No se crearon checkpoints."); return made; }
+
+                go = new GameObject("Checkpoint");
+                SpriteRenderer sr = go.AddComponent<SpriteRenderer>();
+                sr.sprite = off;
+                sr.sortingOrder = 4;
+                BoxCollider2D box = go.AddComponent<BoxCollider2D>();
+                box.isTrigger = true;
+                box.size = new Vector2(1.2f, 2.2f);
+                box.offset = new Vector2(0f, 0.6f);
+                Checkpoint cp = go.AddComponent<Checkpoint>();
+                cp.inactiveSprite = off;
+                cp.activeSprite = on;
+            }
+            go.name = "Checkpoint";
+            Undo.RegisterCreatedObjectUndo(go, UndoName);
+            made++;
+        }
+        return made;
+    }
+
+    // ------------------------------------------------------------------ obstáculos y plataformas
+
+    static int GenerateObstacles(Transform obstaclesGroup, Transform platformsGroup, float groundTop)
+    {
+        ClearGenerated(obstaclesGroup);
+        ClearGenerated(platformsGroup);
+
+        Sprite spikeSprite = LoadSprite(ArtFolder + "pinchos_glitch.png");
+        Sprite barrierSprite = LoadSprite(ArtFolder + "barrera_glitch.png");
+        Sprite platformSprite = LoadSprite(ArtFolder + "plataforma.png");
+        Sprite glitchSprite = LoadSprite(ArtFolder + "plataforma_glitch.png");
+
+        int groundLayer = LayerMask.NameToLayer("Ground");
+        if (groundLayer < 0) Debug.LogWarning("[Organizar] No existe la Layer 'Ground': las plataformas no servirán de suelo.");
+
+        int count = 0;
+
+        // Pinchos
+        if (spikeSprite != null)
+        {
+            for (int i = 0; i < Spikes.Length; i++)
+            {
+                int n = Mathf.Max(1, Mathf.RoundToInt(Spikes[i][1]));
+                GameObject go = NewGenerated("Pinchos_" + (i + 1).ToString("00"), obstaclesGroup, new Vector3(Spikes[i][0], groundTop, 0f));
+                AddTiles(go.transform, spikeSprite, n, 1f, SpikeHeight * 0.5f, 4);
+                BoxCollider2D box = go.AddComponent<BoxCollider2D>();
+                box.isTrigger = true;
+                box.size = new Vector2(n * 0.9f, SpikeHeight * 0.7f);
+                box.offset = new Vector2(0f, SpikeHeight * 0.35f);
+                go.AddComponent<Hazard>();
+                count++;
+            }
+        }
+
+        // Barreras glitch intermitentes
+        if (barrierSprite != null)
+        {
+            for (int i = 0; i < Barriers.Length; i++)
+            {
+                GameObject go = NewGenerated("Barrera_" + (i + 1).ToString("00"), obstaclesGroup,
+                    new Vector3(Barriers[i], groundTop + BarrierHeight * 0.5f, 0f));
+                SpriteRenderer sr = go.AddComponent<SpriteRenderer>();
+                sr.sprite = barrierSprite;
+                sr.sortingOrder = 4;
+                BoxCollider2D box = go.AddComponent<BoxCollider2D>();
+                box.isTrigger = true;
+                box.size = new Vector2(0.55f, BarrierHeight);
+                Hazard h = go.AddComponent<Hazard>();
+                h.intermittent = true;
+                h.onTime = 1.2f;
+                h.offTime = 1.8f;
+                h.warnTime = 0.5f;
+                h.startOffset = i * 0.9f;
+                count++;
+            }
+        }
+
+        // Plataformas sólidas (de un solo sentido: se puede subir desde abajo)
+        if (platformSprite != null)
+        {
+            for (int i = 0; i < Platforms.Length; i++)
+            {
+                GameObject go = MakePlatform("Plataforma_" + (i + 1).ToString("00"), platformsGroup, platformSprite,
+                    Platforms[i][0], groundTop + Platforms[i][1], Platforms[i][2], groundLayer);
+                count++;
+            }
+        }
+
+        // Plataformas glitch (aparecen y desaparecen)
+        if (glitchSprite != null)
+        {
+            for (int i = 0; i < GlitchPlatforms.Length; i++)
+            {
+                float[] g = GlitchPlatforms[i];
+                GameObject go = MakePlatform("PlataformaGlitch_" + (i + 1).ToString("00"), platformsGroup, glitchSprite,
+                    g[0], groundTop + g[1], g[2], groundLayer);
+                GlitchPlatform gp = go.AddComponent<GlitchPlatform>();
+                gp.interval = 2f;
+                gp.startVisible = g[3] > 0.5f;
+                gp.startOffset = 0f;
+                count++;
+            }
+        }
+
+        return count;
+    }
+
+    /// <summary>Plataforma de un solo sentido. 'surfaceY' es la altura (Y) de la cara de arriba.</summary>
+    static GameObject MakePlatform(string name, Transform parent, Sprite tile, float centerX, float surfaceY, float width, int layer)
+    {
+        int n = Mathf.Max(1, Mathf.RoundToInt(width));
+        GameObject go = NewGenerated(name, parent, new Vector3(centerX, surfaceY - PlatformThickness * 0.5f, 0f));
+        if (layer >= 0) go.layer = layer;
+        AddTiles(go.transform, tile, n, 1f, 0f, 2);
+
+        BoxCollider2D box = go.AddComponent<BoxCollider2D>();
+        box.size = new Vector2(n, PlatformThickness);
+        box.usedByEffector = true;
+
+        PlatformEffector2D eff = go.AddComponent<PlatformEffector2D>();
+        eff.useOneWay = true;
+        eff.useSideFriction = false;
+        eff.surfaceArc = 160f;
+        return go;
+    }
+
+    static GameObject NewGenerated(string name, Transform parent, Vector3 position)
+    {
+        GameObject go = new GameObject(GeneratedPrefix + name);
+        Undo.RegisterCreatedObjectUndo(go, UndoName);
+        go.transform.SetParent(parent, false);
+        go.transform.position = position;
+        return go;
+    }
+
+    /// <summary>Pone 'count' copias del sprite en fila, centradas en el objeto.</summary>
+    static void AddTiles(Transform parent, Sprite tile, int count, float tileWidth, float localY, int sortingOrder)
+    {
+        for (int i = 0; i < count; i++)
+        {
+            GameObject t = new GameObject("tile");
+            t.transform.SetParent(parent, false);
+            t.transform.localPosition = new Vector3((i - (count - 1) * 0.5f) * tileWidth, localY, 0f);
+            SpriteRenderer sr = t.AddComponent<SpriteRenderer>();
+            sr.sprite = tile;
+            sr.sortingOrder = sortingOrder;
+        }
+    }
+
+    static void ClearGenerated(Transform group)
+    {
+        if (group == null) return;
+        for (int i = group.childCount - 1; i >= 0; i--)
+        {
+            Transform c = group.GetChild(i);
+            if (c.name.StartsWith(GeneratedPrefix)) Undo.DestroyObjectImmediate(c.gameObject);
+        }
+    }
+
+    /// <summary>Carga un PNG como sprite pixel-art (100 píxeles por unidad, sin suavizado).</summary>
+    static Sprite LoadSprite(string path)
+    {
+        AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceSynchronousImport);
+        TextureImporter ti = AssetImporter.GetAtPath(path) as TextureImporter;
+        if (ti == null)
+        {
+            Debug.LogWarning("[Organizar] No encontré " + path + " (copia la carpeta Assets/Art/obstaculos al proyecto).");
+            return null;
+        }
+
+        bool dirty = ti.textureType != TextureImporterType.Sprite
+                     || ti.filterMode != FilterMode.Point
+                     || !Mathf.Approximately(ti.spritePixelsPerUnit, 100f)
+                     || ti.mipmapEnabled
+                     || ti.textureCompression != TextureImporterCompression.Uncompressed;
+        if (dirty)
+        {
+            ti.textureType = TextureImporterType.Sprite;
+            ti.spriteImportMode = SpriteImportMode.Single;
+            ti.spritePixelsPerUnit = 100f;
+            ti.filterMode = FilterMode.Point;
+            ti.mipmapEnabled = false;
+            ti.alphaIsTransparency = true;
+            ti.textureCompression = TextureImporterCompression.Uncompressed;
+            ti.SaveAndReimport();
+        }
+        return AssetDatabase.LoadAssetAtPath<Sprite>(path);
     }
 
     // ------------------------------------------------------------------ utilidades
