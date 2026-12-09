@@ -84,6 +84,7 @@ public class PlayerHealth : MonoBehaviour
         }
 
         invulnTimer = invulnerabilityTime;
+        AudioManager.Play("hurt");
 
         float dir = Mathf.Sign(transform.position.x - sourcePosition.x);
         if (dir == 0f) dir = 1f;
@@ -106,6 +107,7 @@ public class PlayerHealth : MonoBehaviour
 
     private void Fall()
     {
+        AudioManager.Play("fall");
         Current = Mathf.Max(0, Current - 1);
         OnHealthChanged?.Invoke(Current, maxHealth);
 
@@ -123,6 +125,7 @@ public class PlayerHealth : MonoBehaviour
     {
         Debug.Log("[Vida] El jugador murió (pantalla Game Over pendiente). Reaparece con vida completa.");
         OnDied?.Invoke();
+        AudioManager.Play("death");
 
         Current = maxHealth;
         Teleport(respawnPoint);

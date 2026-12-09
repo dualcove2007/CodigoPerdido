@@ -113,6 +113,7 @@ public class EnemyPatrol : MonoBehaviour
     {
         if (dead) return;
         dead = true;
+        AudioManager.Play("stomp");
 
         if (anim != null) anim.enabled = false;
         if (squashedSprite != null && spriteRenderer != null) spriteRenderer.sprite = squashedSprite;

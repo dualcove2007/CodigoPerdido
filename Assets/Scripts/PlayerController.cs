@@ -184,6 +184,8 @@ public class PlayerController : MonoBehaviour
 
     private void DoJump()
     {
+        bool isDouble = !IsGrounded && coyoteCounter <= 0f;
+        AudioManager.Play(isDouble ? "double_jump" : "jump", 0.8f);
         rb.linearVelocity = new Vector2(rb.linearVelocity.x, jumpForce);
     }
 

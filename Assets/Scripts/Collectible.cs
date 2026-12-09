@@ -43,17 +43,20 @@ public class Collectible : MonoBehaviour
         switch (type)
         {
             case CollectibleType.Coin:
+                AudioManager.Play("coin", 0.8f, Random.Range(0.95f, 1.08f));
                 if (GameManager.Instance != null) GameManager.Instance.AddCoins(value);
                 else Debug.LogWarning("[Collectible] No hay GameManager en la escena.", this);
                 break;
 
             case CollectibleType.Fragment:
+                AudioManager.Play("fragment");
                 if (GameManager.Instance != null) GameManager.Instance.AddFragment();
                 else Debug.LogWarning("[Collectible] No hay GameManager en la escena.", this);
                 break;
 
             case CollectibleType.Battery:
                 if (health.Current >= health.maxHealth) return;   // con vida completa no se gasta
+                AudioManager.Play("battery");
                 health.Heal(value);
                 break;
         }

@@ -62,6 +62,7 @@ public class DialogueSystem : MonoBehaviour
         IsOpen = true;
         openedFrame = Time.frameCount;
 
+        AudioManager.Play("dialogue_open", 0.7f);
         if (speakerText != null) speakerText.text = speaker;
         if (panel != null) panel.SetActive(true);
         ShowLine();
@@ -108,6 +109,7 @@ public class DialogueSystem : MonoBehaviour
             if (target != shown)
             {
                 shown = target;
+                if (shown % 2 == 0) AudioManager.Play("blip", 0.5f, UnityEngine.Random.Range(0.9f, 1.15f));
                 lineText.text = text.Substring(0, shown);
             }
             yield return null;
@@ -117,6 +119,7 @@ public class DialogueSystem : MonoBehaviour
 
     private void Close()
     {
+        AudioManager.Play("dialogue_close", 0.7f);
         if (panel != null) panel.SetActive(false);
         IsOpen = false;
         LastClosedFrame = Time.frameCount;

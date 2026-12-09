@@ -24,24 +24,28 @@ public class MainMenu : MonoBehaviour
 
     public void Play()
     {
+        AudioManager.Play("click");
         Time.timeScale = 1f;
         SceneManager.LoadScene(gameSceneName);
     }
 
     public void ShowInstructions()
     {
+        AudioManager.Play("click");
         menuPanel.SetActive(false);
         instructionsPanel.SetActive(true);
     }
 
     public void ShowMenu()
     {
+        if (instructionsPanel.activeSelf) AudioManager.Play("click");   // al volver desde Instrucciones
         instructionsPanel.SetActive(false);
         menuPanel.SetActive(true);
     }
 
     public void Quit()
     {
+        AudioManager.Play("click");
 #if UNITY_EDITOR
         UnityEditor.EditorApplication.isPlaying = false;   // en el editor solo detiene el Play
 #else

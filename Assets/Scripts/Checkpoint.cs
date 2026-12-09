@@ -33,6 +33,7 @@ public class Checkpoint : MonoBehaviour
         if (health == null) return;
 
         active = true;
+        AudioManager.Play("checkpoint");
         health.SetRespawnPoint(transform.position + (Vector3)respawnOffset);
         if (sr != null && activeSprite != null) sr.sprite = activeSprite;
         if (healOnActivate) health.Heal(health.maxHealth);

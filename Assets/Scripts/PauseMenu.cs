@@ -60,6 +60,7 @@ public class PauseMenu : MonoBehaviour
 
     public void Pause()
     {
+        AudioManager.Play("pause");
         ClearSelection();
         IsPaused = true;
         Time.timeScale = 0f;
@@ -68,6 +69,7 @@ public class PauseMenu : MonoBehaviour
 
     public void Resume()
     {
+        AudioManager.Play("resume");
         ClearSelection();
         IsPaused = false;
         Time.timeScale = 1f;
@@ -76,6 +78,7 @@ public class PauseMenu : MonoBehaviour
 
     public void GoToMainMenu()
     {
+        AudioManager.Play("click");
         IsPaused = false;
         Time.timeScale = 1f;   // si no, el menú principal quedaría congelado
         SceneManager.LoadScene(mainMenuSceneName);

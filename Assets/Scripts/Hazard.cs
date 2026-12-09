@@ -44,6 +44,8 @@ public class Hazard : MonoBehaviour
         if (on != isOn)
         {
             isOn = on;
+            if (on && Camera.main != null && Mathf.Abs(Camera.main.transform.position.x - transform.position.x) < 12f)
+                AudioManager.Play("zap", 0.6f);
             col.enabled = on;
         }
 

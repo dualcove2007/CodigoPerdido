@@ -26,6 +26,13 @@ public class GlitchPlatform : MonoBehaviour
         srs = GetComponentsInChildren<SpriteRenderer>();
     }
 
+    // Solo suena si la plataforma esta cerca de la camara (si no, sonarian todas a la vez)
+    private bool IsNearCamera()
+    {
+        Camera cam = Camera.main;
+        return cam != null && Mathf.Abs(cam.transform.position.x - transform.position.x) < 12f;
+    }
+
     private void Update()
     {
         float period = interval * 2f;
@@ -37,6 +44,7 @@ public class GlitchPlatform : MonoBehaviour
         if (solid != lastSolid)
         {
             lastSolid = solid;
+            if (IsNearCamera()) AudioManager.Play("glitch", 0.5f);
             foreach (var c in cols) c.enabled = solid;
         }
 

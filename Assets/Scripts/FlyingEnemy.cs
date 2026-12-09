@@ -99,6 +99,7 @@ public class FlyingEnemy : MonoBehaviour
     {
         if (dead) return;
         dead = true;
+        AudioManager.Play("enemy_die");
         if (anim != null) anim.enabled = false;
         col.enabled = false;
         rb.simulated = false;
