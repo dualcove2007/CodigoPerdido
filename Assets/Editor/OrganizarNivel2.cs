@@ -44,24 +44,26 @@ public static class OrganizarNivel2
     const float PlayerX = 2f;
     const float NpcX = 67f;                  // (sin uso en el nivel 2; se deja por compatibilidad)
 
-    // ---- PASO 3: Zonas 1, 2 y 3 diseñadas. Las zonas 4-5 se llenan en los pasos siguientes. ----
-    static readonly float[] BugX = { 13.5f, 45.8f };   // 45.8: Zona 3, entre las dos descargas
+    // ---- PASO 4: Zonas 1 a 4 diseñadas. La zona 5 (jefe) se llena en el paso siguiente. ----
+    static readonly float[] BugX = { 13.5f, 45.8f, 70.6f, 68.3f };   // 45.8: Zona 3, entre las dos descargas | 70.6: Zona 4, guarda el interruptor azul | 68.3: Zona 4, arriba en la plataforma del interruptor verde
+    // Altura de la superficie donde camina cada bug (0 = suelo). Los bugs dan la vuelta en los bordes de las plataformas.
+    static readonly float[] BugLift = { 0f, 0f, 0f, 4.2f };
     const float BugPatrolDistance = 1.5f;
     // Zona 2: 23 (antes del ventilador) y 32 (antes del elevador) | Zona 3: 51 (antes de la 2.ª descarga)
-    static readonly float[] FlyingBugX = { 23f, 32f, 51f };
+    static readonly float[] FlyingBugX = { 23f, 32f, 51f, 61.5f };   // 61.5: Zona 4, sobre el interruptor rojo
     const float FlyingBugHeight = 3.0f;
     const float FlyingBugPatrol = 2f;
 
     static readonly float[] CheckpointX = { 18.5f, 38f, 57f, 76f };
 
-    // Fragmentos (PROVISIONALES: van en el suelo al final de las zonas 2, 3 y 4; se rediseñan en los pasos 2-4)
+    // Fragmentos: final de las zonas 2, 3 y 4 (el de la Zona 4 está detrás de la compuerta de los interruptores)
     static readonly float[] FragmentX = { 36.5f, 55.2f, 74.5f };
     static readonly float[] FragmentLift = { 4.2f, 1.2f, 0f };   // 1.º (Zona 2): plataforma alta del elevador | 2.º (Zona 3): flotando sobre los pinchos, bajo el arco eléctrico
     const float ItemHeight = 1.0f;
 
     // Baterías: { x } y altura de la superficie donde reposan (0 = suelo)
-    static readonly float[] BatteryX = { 17.5f, 27.5f, 44.6f };
-    static readonly float[] BatteryLift = { 4.2f, 0f, 0f };      // 17.5: sobre la plataforma de DOBLE SALTO | 27.5: en el suelo, entre el ventilador y los pinchos
+    static readonly float[] BatteryX = { 17.5f, 27.5f, 44.6f, 69.2f };
+    static readonly float[] BatteryLift = { 4.2f, 0f, 0f, 4.2f };   // 69.2: Zona 4, junto al interruptor verde (arriba)      // 17.5: sobre la plataforma de DOBLE SALTO | 27.5: en el suelo, entre el ventilador y los pinchos
 
     // Monedas: { x inicial, altura sobre el suelo del punto más bajo, cantidad, altura del arco }
     const float CoinSpacing = 1.3f;
@@ -74,18 +76,32 @@ public static class OrganizarNivel2
         new[] { 28.7f, 1.3f, 3f, 1.0f },   // Zona 2: arco sobre los pinchos
         new[] { 40.3f, 1.0f, 3f, 0.8f },   // Zona 3: antes de la 1.ª descarga
         new[] { 48.2f, 1.3f, 3f, 1.0f },   // Zona 3: arco sobre los pinchos del medio
+        new[] { 58.8f, 1.0f, 3f, 0.8f },   // Zona 4: entrada
+        new[] { 63.3f, 2.9f, 3f, 0.6f },   // Zona 4: sobre las plataformas glitch
     };
 
     // Obstáculos { x centro, ancho }  (pinchos de cables)
-    static readonly float[][] Spikes = { new[] { 10f, 2f }, new[] { 29.5f, 2f }, new[] { 49f, 2f }, new[] { 55.2f, 2f } };   // 55.2: bajo el fragmento de la Zona 3
+    static readonly float[][] Spikes = { new[] { 10f, 2f }, new[] { 29.5f, 2f }, new[] { 49f, 2f }, new[] { 55.2f, 2f }, new[] { 64.5f, 3f } };   // 55.2: bajo el fragmento de la Zona 3 | 64.5: Zona 4, bajo las plataformas glitch
     // Barreras glitch intermitentes { x }
     // Descargas eléctricas de pared a pared (intermitentes, 1.2 s encendidas / 1.8 s apagadas, desfasadas 0.9 s).
     // Zona 3: van justo en las dos torres Tesla del fondo (x=43.2 y x=52.8): hay que cruzarlas cuando están apagadas.
     static readonly float[] Barriers = { 43.2f, 52.8f };
     // Plataformas sólidas { x centro, altura de la superficie sobre el suelo, ancho }
-    static readonly float[][] Platforms = { new[] { 17.5f, 4.2f, 3f }, new[] { 36.5f, 4.2f, 3f } };   // 17.5 y 36.5 piden doble salto
+    static readonly float[][] Platforms = { new[] { 17.5f, 4.2f, 3f }, new[] { 36.5f, 4.2f, 3f }, new[] { 68.3f, 4.2f, 3f } };   // 17.5 y 36.5 piden doble salto | 68.3: Zona 4, la del interruptor verde
     // Plataformas glitch { x centro, altura superficie, ancho, 1 = empieza visible / 0 = invisible }
-    static readonly float[][] GlitchPlatforms = { };
+    // Zona 4: escalera alterna sobre los pinchos que sube a la plataforma del interruptor verde.
+    static readonly float[][] GlitchPlatforms = { new[] { 63.3f, 1.8f, 2f, 1f }, new[] { 65.6f, 3.0f, 2f, 0f } };
+
+    // ---- Zona 4: Sala de Interruptores ----
+    // Interruptores { x, altura de la superficie donde están (0 = suelo) }. Orden: rojo, verde, azul.
+    // Los tres abren la compuerta de energía que protege el 3.er fragmento.
+    static readonly string[] SwitchColors = { "rojo", "verde", "azul" };
+    static readonly float[][] Switches = { new[] { 60.6f, 0f }, new[] { 67.6f, 4.2f }, new[] { 72.4f, 0f } };
+    const float SwitchSpriteHeight = 1.12f;   // 112 px a 100 px/unidad
+    const float DoorX = 73.6f;
+    const float DoorHeight = 7.6f;
+    const float PistaZ4X = 58.4f;            // Pixel explica los interruptores al entrar en la Zona 4
+    const string ObjectsFolder = "Assets/Art/objetos/";
 
     // Plataformas móviles { x centro, altura inicial de la superficie, ancho, desplazamiento X, desplazamiento Y, velocidad, espera en extremos }
     // Zona 2: elevador que sube de 0.9 a 4.2 y deja al jugador junto a la plataforma del fragmento.
@@ -184,6 +200,7 @@ public static class OrganizarNivel2
         foreach (NPCInteractable c in All<NPCInteractable>())
         {
             if (c.GetComponentInParent<PixelCompanion>() != null) continue;   // la zona de diálogo de Pixel
+            if (c.name.StartsWith(GeneratedPrefix)) continue;                // pistas generadas (se recrean solas)
             Reparent(c.transform, groups[gPersonajes]);
             if (!npcPlaced) { PlaceOnGround(c.transform, NpcX, groundTop); npcPlaced = true; }
             else { Debug.LogWarning("[Organizar] Otro NPC sin posición asignada: " + c.name, c); warnings++; }
@@ -195,7 +212,7 @@ public static class OrganizarNivel2
         {
             Reparent(bugs[i].transform, groups[gEnemigos]);
             Rename(bugs[i].gameObject, "BugRastrero_" + (i + 1).ToString("00"));
-            if (i < BugX.Length) { PlaceOnGround(bugs[i].transform, BugX[i], groundTop); Undo.RecordObject(bugs[i], UndoName); bugs[i].speed = EnemySpeed; }
+            if (i < BugX.Length) { PlaceOnGround(bugs[i].transform, BugX[i], groundTop + BugLift[i]); Undo.RecordObject(bugs[i], UndoName); bugs[i].speed = EnemySpeed; }
             else { DestroyExtra(bugs[i]); trimmed++; }
         }
         List<FlyingEnemy> flyers = Sorted(All<FlyingEnemy>());
@@ -507,6 +524,7 @@ public static class OrganizarNivel2
             }
         }
 
+        count += GenerateSwitchRoom(obstaclesGroup, groundTop);
         return count;
     }
 
@@ -527,6 +545,78 @@ public static class OrganizarNivel2
         eff.useSideFriction = false;
         eff.surfaceArc = 160f;
         return go;
+    }
+
+    /// <summary>Zona 4: tres interruptores + la compuerta de energía que abren + la pista de Pixel.</summary>
+    static int GenerateSwitchRoom(Transform group, float groundTop)
+    {
+        int count = 0;
+        List<SwitchLever> levers = new List<SwitchLever>();
+
+        for (int i = 0; i < Switches.Length; i++)
+        {
+            string color = SwitchColors[i];
+            Sprite off = LoadSprite(ObjectsFolder + "interruptor_" + color + "_off.png");
+            Sprite on = LoadSprite(ObjectsFolder + "interruptor_" + color + "_on.png");
+            if (off == null || on == null) continue;
+
+            float surface = groundTop + Switches[i][1];
+            GameObject go = NewGenerated("Interruptor_" + char.ToUpper(color[0]) + color.Substring(1), group,
+                new Vector3(Switches[i][0], surface + SwitchSpriteHeight * 0.5f, 0f));
+            SpriteRenderer sr = go.AddComponent<SpriteRenderer>();
+            sr.sprite = off;
+            sr.sortingOrder = 4;
+            BoxCollider2D box = go.AddComponent<BoxCollider2D>();
+            box.isTrigger = true;
+            box.size = new Vector2(1.6f, 1.6f);                // zona para pulsar E (un poco más grande que el sprite)
+            box.offset = new Vector2(0f, 0.2f);
+            SwitchLever lever = go.AddComponent<SwitchLever>();
+            lever.offSprite = off;
+            lever.onSprite = on;
+            lever.switchName = char.ToUpper(color[0]) + color.Substring(1);
+            levers.Add(lever);
+            count++;
+        }
+
+        // Compuerta de energía (muro sólido hecho de tiles verticales)
+        Sprite doorTile = LoadSprite(ObjectsFolder + "compuerta_energia.png");
+        if (doorTile != null)
+        {
+            GameObject door = NewGenerated("Compuerta_Interruptores", group, new Vector3(DoorX, groundTop + DoorHeight * 0.5f, 0f));
+            int n = Mathf.CeilToInt(DoorHeight);
+            for (int i = 0; i < n; i++)
+            {
+                GameObject t = new GameObject("tile");
+                t.transform.SetParent(door.transform, false);
+                t.transform.localPosition = new Vector3(0f, -DoorHeight * 0.5f + 0.5f + i, 0f);
+                SpriteRenderer sr = t.AddComponent<SpriteRenderer>();
+                sr.sprite = doorTile;
+                sr.sortingOrder = 5;
+            }
+            BoxCollider2D box = door.AddComponent<BoxCollider2D>();
+            box.size = new Vector2(0.48f, DoorHeight);
+            SwitchDoor sd = door.AddComponent<SwitchDoor>();
+            sd.switches = levers.ToArray();
+            count++;
+        }
+
+        // Pista de Pixel al entrar en la Zona 4 (zona invisible que abre un diálogo una sola vez)
+        GameObject pista = NewGenerated("Pista_Z4", group, new Vector3(PistaZ4X, groundTop + 3f, 0f));
+        BoxCollider2D pbox = pista.AddComponent<BoxCollider2D>();
+        pbox.isTrigger = true;
+        pbox.size = new Vector2(1f, 6f);
+        NPCInteractable npc = pista.AddComponent<NPCInteractable>();
+        npc.npcName = "Pixel";
+        npc.autoStart = true;
+        npc.lines = new[]
+        {
+            "\"¡La Sala de Interruptores! Esa compuerta de energía protege el último fragmento.\"",
+            "\"Hay que encender los TRES interruptores: rojo, verde y azul. Acércate y pulsa E.\"",
+            "\"El verde está arriba... las plataformas glitch parpadean, ¡salta cuando estén sólidas!\""
+        };
+        count++;
+
+        return count;
     }
 
     static GameObject NewGenerated(string name, Transform parent, Vector3 position)
