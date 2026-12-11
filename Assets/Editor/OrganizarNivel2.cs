@@ -44,24 +44,24 @@ public static class OrganizarNivel2
     const float PlayerX = 2f;
     const float NpcX = 67f;                  // (sin uso en el nivel 2; se deja por compatibilidad)
 
-    // ---- PASO 2: Zonas 1 y 2 diseñadas. Las zonas 3-5 se llenan en los pasos siguientes. ----
-    static readonly float[] BugX = { 13.5f };
+    // ---- PASO 3: Zonas 1, 2 y 3 diseñadas. Las zonas 4-5 se llenan en los pasos siguientes. ----
+    static readonly float[] BugX = { 13.5f, 45.8f };   // 45.8: Zona 3, entre las dos descargas
     const float BugPatrolDistance = 1.5f;
-    // Zona 2: dos bugs voladores (uno antes del ventilador, otro antes del elevador)
-    static readonly float[] FlyingBugX = { 23f, 32f };
+    // Zona 2: 23 (antes del ventilador) y 32 (antes del elevador) | Zona 3: 51 (antes de la 2.ª descarga)
+    static readonly float[] FlyingBugX = { 23f, 32f, 51f };
     const float FlyingBugHeight = 3.0f;
     const float FlyingBugPatrol = 2f;
 
     static readonly float[] CheckpointX = { 18.5f, 38f, 57f, 76f };
 
     // Fragmentos (PROVISIONALES: van en el suelo al final de las zonas 2, 3 y 4; se rediseñan en los pasos 2-4)
-    static readonly float[] FragmentX = { 36.5f, 55.5f, 74.5f };
-    static readonly float[] FragmentLift = { 4.2f, 0f, 0f };   // el 1.º (Zona 2) va sobre la plataforma alta, a la que se sube con el elevador
+    static readonly float[] FragmentX = { 36.5f, 55.2f, 74.5f };
+    static readonly float[] FragmentLift = { 4.2f, 1.2f, 0f };   // 1.º (Zona 2): plataforma alta del elevador | 2.º (Zona 3): flotando sobre los pinchos, bajo el arco eléctrico
     const float ItemHeight = 1.0f;
 
     // Baterías: { x } y altura de la superficie donde reposan (0 = suelo)
-    static readonly float[] BatteryX = { 17.5f, 27.5f };
-    static readonly float[] BatteryLift = { 4.2f, 0f };      // 17.5: sobre la plataforma de DOBLE SALTO | 27.5: en el suelo, entre el ventilador y los pinchos
+    static readonly float[] BatteryX = { 17.5f, 27.5f, 44.6f };
+    static readonly float[] BatteryLift = { 4.2f, 0f, 0f };      // 17.5: sobre la plataforma de DOBLE SALTO | 27.5: en el suelo, entre el ventilador y los pinchos
 
     // Monedas: { x inicial, altura sobre el suelo del punto más bajo, cantidad, altura del arco }
     const float CoinSpacing = 1.3f;
@@ -72,12 +72,16 @@ public static class OrganizarNivel2
         new[] { 15.3f, 4.6f, 2f, 0.0f },   // premio del doble salto
         new[] { 21.0f, 1.0f, 3f, 0.8f },   // Zona 2: antes del ventilador
         new[] { 28.7f, 1.3f, 3f, 1.0f },   // Zona 2: arco sobre los pinchos
+        new[] { 40.3f, 1.0f, 3f, 0.8f },   // Zona 3: antes de la 1.ª descarga
+        new[] { 48.2f, 1.3f, 3f, 1.0f },   // Zona 3: arco sobre los pinchos del medio
     };
 
     // Obstáculos { x centro, ancho }  (pinchos de cables)
-    static readonly float[][] Spikes = { new[] { 10f, 2f }, new[] { 29.5f, 2f } };
+    static readonly float[][] Spikes = { new[] { 10f, 2f }, new[] { 29.5f, 2f }, new[] { 49f, 2f }, new[] { 55.2f, 2f } };   // 55.2: bajo el fragmento de la Zona 3
     // Barreras glitch intermitentes { x }
-    static readonly float[] Barriers = { };
+    // Descargas eléctricas de pared a pared (intermitentes, 1.2 s encendidas / 1.8 s apagadas, desfasadas 0.9 s).
+    // Zona 3: van justo en las dos torres Tesla del fondo (x=43.2 y x=52.8): hay que cruzarlas cuando están apagadas.
+    static readonly float[] Barriers = { 43.2f, 52.8f };
     // Plataformas sólidas { x centro, altura de la superficie sobre el suelo, ancho }
     static readonly float[][] Platforms = { new[] { 17.5f, 4.2f, 3f }, new[] { 36.5f, 4.2f, 3f } };   // 17.5 y 36.5 piden doble salto
     // Plataformas glitch { x centro, altura superficie, ancho, 1 = empieza visible / 0 = invisible }
