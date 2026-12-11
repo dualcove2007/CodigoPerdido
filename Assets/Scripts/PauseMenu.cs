@@ -52,6 +52,7 @@ public class PauseMenu : MonoBehaviour
 
     private void OnPausePressed(InputAction.CallbackContext ctx)
     {
+        if (GameFlow.IsEnded) return;   // no se puede pausar en Game Over / Victoria
         if (IsPaused) Resume();
         else Pause();
     }
@@ -74,6 +75,14 @@ public class PauseMenu : MonoBehaviour
         IsPaused = false;
         Time.timeScale = 1f;
         pausePanel.SetActive(false);
+    }
+
+    public void Restart()
+    {
+        AudioManager.Play("click");
+        IsPaused = false;
+        Time.timeScale = 1f;
+        SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
     }
 
     public void GoToMainMenu()

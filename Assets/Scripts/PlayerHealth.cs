@@ -18,6 +18,10 @@ public class PlayerHealth : MonoBehaviour
     public Vector2 knockbackForce = new Vector2(6f, 7f);
     public float knockbackDuration = 0.25f;
 
+    [Header("Al morir")]
+    [Tooltip("Segundos que se restan al reloj al continuar desde el checkpoint.")]
+    public float deathTimePenalty = 20f;
+
     [Header("Caídas")]
     [Tooltip("Si el jugador baja de esta altura (Y), cuenta como caída: pierde 1 de vida y reaparece.")]
     public float fallLimitY = -5f;
@@ -123,14 +127,20 @@ public class PlayerHealth : MonoBehaviour
 
     private void Die()
     {
-        Debug.Log("[Vida] El jugador murió (pantalla Game Over pendiente). Reaparece con vida completa.");
         OnDied?.Invoke();
         AudioManager.Play("death");
+        GameFlow.ShowGameOver("Te quedaste sin baterías", ReviveAtCheckpoint);
+    }
 
+    /// <summary>Lo llama la pantalla de Game Over: vuelve al último checkpoint con la vida llena.</summary>
+    private void ReviveAtCheckpoint()
+    {
         Current = maxHealth;
         Teleport(respawnPoint);
         invulnTimer = invulnerabilityTime;
+        if (sr != null) sr.enabled = true;
         OnHealthChanged?.Invoke(Current, maxHealth);
+        if (LevelTimer.Instance != null) LevelTimer.Instance.ApplyPenalty(deathTimePenalty);
     }
 
     private void Teleport(Vector3 point)
