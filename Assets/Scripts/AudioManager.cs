@@ -70,6 +70,19 @@ public class AudioManager : MonoBehaviour
         musicSource.Play();
     }
 
+    /// <summary>Cambia la música (por ejemplo la del jefe). Con RestoreSceneMusic() vuelve la del nivel.</summary>
+    public static void PlayMusicTrack(string clipName)
+    {
+        if (instance == null) Bootstrap();
+        instance.PlayMusic(clipName);
+    }
+
+    public static void RestoreSceneMusic()
+    {
+        if (instance == null) return;
+        instance.OnSceneLoaded(SceneManager.GetActiveScene(), LoadSceneMode.Single);
+    }
+
     /// <summary>Reproduce un efecto. 'pitch' lo hace mas agudo (>1) o grave (&lt;1).</summary>
     public static void Play(string clipName, float volume = 1f, float pitch = 1f)
     {
