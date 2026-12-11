@@ -18,7 +18,7 @@ using UnityEngine.UI;
 public static class GameFlow
 {
     // ====== EDITA ESTO ======
-    public const string CreditsAuthor = "Tu nombre aquí";
+    public const string CreditsAuthor = "Duvan Alexander Contreras Vera";
     public const string MainMenuScene = "MenuPrincipal";
     // ========================
 
