@@ -44,22 +44,24 @@ public static class OrganizarNivel2
     const float PlayerX = 2f;
     const float NpcX = 67f;                  // (sin uso en el nivel 2; se deja por compatibilidad)
 
-    // ---- PASO 1: solo la Zona 1 está diseñada. Las zonas 2-5 se llenan en los pasos siguientes. ----
+    // ---- PASO 2: Zonas 1 y 2 diseñadas. Las zonas 3-5 se llenan en los pasos siguientes. ----
     static readonly float[] BugX = { 13.5f };
     const float BugPatrolDistance = 1.5f;
-    static readonly float[] FlyingBugX = { };
-    const float FlyingBugHeight = 2.8f;
+    // Zona 2: dos bugs voladores (uno antes del ventilador, otro antes del elevador)
+    static readonly float[] FlyingBugX = { 23f, 32f };
+    const float FlyingBugHeight = 3.0f;
+    const float FlyingBugPatrol = 2f;
 
     static readonly float[] CheckpointX = { 18.5f, 38f, 57f, 76f };
 
     // Fragmentos (PROVISIONALES: van en el suelo al final de las zonas 2, 3 y 4; se rediseñan en los pasos 2-4)
     static readonly float[] FragmentX = { 36.5f, 55.5f, 74.5f };
-    static readonly float[] FragmentLift = { 0f, 0f, 0f };
+    static readonly float[] FragmentLift = { 4.2f, 0f, 0f };   // el 1.º (Zona 2) va sobre la plataforma alta, a la que se sube con el elevador
     const float ItemHeight = 1.0f;
 
     // Baterías: { x } y altura de la superficie donde reposan (0 = suelo)
-    static readonly float[] BatteryX = { 17.5f };
-    static readonly float[] BatteryLift = { 4.2f };      // sobre la plataforma que pide DOBLE SALTO
+    static readonly float[] BatteryX = { 17.5f, 27.5f };
+    static readonly float[] BatteryLift = { 4.2f, 0f };      // 17.5: sobre la plataforma de DOBLE SALTO | 27.5: en el suelo, entre el ventilador y los pinchos
 
     // Monedas: { x inicial, altura sobre el suelo del punto más bajo, cantidad, altura del arco }
     const float CoinSpacing = 1.3f;
@@ -68,19 +70,26 @@ public static class OrganizarNivel2
         new[] {  4.5f, 1.0f, 4f, 0.8f },   // calentamiento
         new[] {  8.4f, 1.3f, 3f, 1.0f },   // arco sobre los pinchos
         new[] { 15.3f, 4.6f, 2f, 0.0f },   // premio del doble salto
+        new[] { 21.0f, 1.0f, 3f, 0.8f },   // Zona 2: antes del ventilador
+        new[] { 28.7f, 1.3f, 3f, 1.0f },   // Zona 2: arco sobre los pinchos
     };
 
     // Obstáculos { x centro, ancho }  (pinchos de cables)
-    static readonly float[][] Spikes = { new[] { 10f, 2f } };
+    static readonly float[][] Spikes = { new[] { 10f, 2f }, new[] { 29.5f, 2f } };
     // Barreras glitch intermitentes { x }
     static readonly float[] Barriers = { };
     // Plataformas sólidas { x centro, altura de la superficie sobre el suelo, ancho }
-    static readonly float[][] Platforms = { new[] { 17.5f, 4.2f, 3f } };   // pide doble salto
+    static readonly float[][] Platforms = { new[] { 17.5f, 4.2f, 3f }, new[] { 36.5f, 4.2f, 3f } };   // 17.5 y 36.5 piden doble salto
     // Plataformas glitch { x centro, altura superficie, ancho, 1 = empieza visible / 0 = invisible }
     static readonly float[][] GlitchPlatforms = { };
 
-    // Ventilador provisional (Zona 2): sopla hacia la izquierda, zona de viento a su izquierda
-    const float FanX = 37f;
+    // Plataformas móviles { x centro, altura inicial de la superficie, ancho, desplazamiento X, desplazamiento Y, velocidad, espera en extremos }
+    // Zona 2: elevador que sube de 0.9 a 4.2 y deja al jugador junto a la plataforma del fragmento.
+    static readonly float[][] MovingPlatforms = { new[] { 33.3f, 0.9f, 3f, 0f, 3.3f, 1.6f, 0.6f } };
+
+    // Ventiladores { x, tiempo encendido, tiempo apagado, desfase }: soplan hacia la IZQUIERDA (contra el jugador).
+    // Zona 2: uno a la entrada; hay que cruzarlo saltando cuando está apagado (o aguantando el viento).
+    static readonly float[][] Fans = { new[] { 25.5f, 3f, 2f, 0f } };
 
     const float SpikeHeight = 0.6f;
     const float BarrierHeight = 7.6f;
@@ -90,6 +99,7 @@ public static class OrganizarNivel2
 
     const string PrefabBug = "Assets/Prefabs/bug_rastrero.prefab";
     const string PrefabFlyer = "Assets/Prefabs/bug_volador.prefab";
+    const string PrefabFan = "Assets/Prefabs/Ventilador.prefab";
     const string PrefabCoin = "Assets/Prefabs/Moneda.prefab";
     const string PrefabBattery = "Assets/Prefabs/Bateria.prefab";
     const string PrefabFragment = "Assets/Prefabs/Fragmento.prefab";
@@ -131,6 +141,7 @@ public static class OrganizarNivel2
         int created = 0;
         created += EnsureInstances<EnemyPatrol>(PrefabBug, BugX.Length, null, e => e.patrolDistance = BugPatrolDistance);
         created += EnsureInstances<FlyingEnemy>(PrefabFlyer, FlyingBugX.Length, null, null);
+        created += EnsureInstances<WindFan>(PrefabFan, Fans.Length, null, null);
         created += EnsureInstances<Collectible>(PrefabCoin, TotalCoins(), c => c.type == CollectibleType.Coin, null);
         created += EnsureInstances<Collectible>(PrefabFragment, FragmentX.Length, c => c.type == CollectibleType.Fragment, null);
         created += EnsureInstances<Collectible>(PrefabBattery, BatteryX.Length, c => c.type == CollectibleType.Battery, null);
@@ -188,7 +199,7 @@ public static class OrganizarNivel2
         {
             Reparent(flyers[i].transform, groups[gEnemigos]);
             Rename(flyers[i].gameObject, "BugVolador_" + (i + 1).ToString("00"));
-            if (i < FlyingBugX.Length) { PlaceAt(flyers[i].transform, FlyingBugX[i], groundTop + FlyingBugHeight); Undo.RecordObject(flyers[i], UndoName); flyers[i].speed = EnemySpeed; }
+            if (i < FlyingBugX.Length) { PlaceAt(flyers[i].transform, FlyingBugX[i], groundTop + FlyingBugHeight); Undo.RecordObject(flyers[i], UndoName); flyers[i].speed = EnemySpeed; flyers[i].patrolDistance = FlyingBugPatrol; }
             else { DestroyExtra(flyers[i]); trimmed++; }
         }
 
@@ -241,13 +252,29 @@ public static class OrganizarNivel2
         foreach (Hazard c in All<Hazard>()) Reparent(c.transform, groups[gObstaculos]);
         foreach (GlitchPlatform c in All<GlitchPlatform>()) Reparent(c.transform, groups[gObstaculos]);
 
-        // --- Ventilador (provisional) y plataforma móvil de prueba
-        foreach (WindFan c in All<WindFan>())
+        // --- Ventiladores (de la lista Fans) y plataformas móviles (se generan más abajo)
+        List<WindFan> fans = Sorted(All<WindFan>());
+        for (int i = 0; i < fans.Count; i++)
         {
-            Reparent(c.transform, groups[gObstaculos]);
-            PlaceOnGround(c.transform, FanX, groundTop);
+            Reparent(fans[i].transform, groups[gObstaculos]);
+            Rename(fans[i].gameObject, "Ventilador_" + (i + 1).ToString("00"));
+            if (i >= Fans.Length) { DestroyExtra(fans[i]); trimmed++; continue; }
+
+            float[] f = Fans[i];
+            PlaceOnGround(fans[i].transform, f[0], groundTop);
+            Undo.RecordObject(fans[i], UndoName);
+            fans[i].direction = new Vector2(-1f, 0f);
+            fans[i].intermittent = true;
+            fans[i].onTime = f[1];
+            fans[i].offTime = f[2];
+            fans[i].startOffset = f[3];
         }
-        foreach (MovingPlatform c in All<MovingPlatform>()) Reparent(c.transform, groups[gPlataformas]);
+        // La plataforma móvil de prueba se reemplaza por las de la lista MovingPlatforms
+        foreach (MovingPlatform c in All<MovingPlatform>())
+        {
+            if (c.name.StartsWith(GeneratedPrefix)) continue;
+            DestroyExtra(c); trimmed++;
+        }
 
         // --- OBSTACULOS y PLATAFORMAS generados (se borran y se recrean en cada ejecución)
         int generated = GenerateObstacles(groups[gObstaculos], groups[gPlataformas], groundTop);
@@ -456,6 +483,22 @@ public static class OrganizarNivel2
                 gp.interval = 2f;
                 gp.startVisible = g[3] > 0.5f;
                 gp.startOffset = 0f;
+                count++;
+            }
+        }
+
+        // Plataformas móviles (elevadores / vaivenes)
+        if (platformSprite != null)
+        {
+            for (int i = 0; i < MovingPlatforms.Length; i++)
+            {
+                float[] m = MovingPlatforms[i];
+                GameObject go = MakePlatform("PlataformaMovil_" + (i + 1).ToString("00"), platformsGroup, platformSprite,
+                    m[0], groundTop + m[1], m[2], groundLayer);
+                MovingPlatform mp = go.AddComponent<MovingPlatform>();   // añade solo el Rigidbody2D (Kinematic)
+                mp.offset = new Vector2(m[3], m[4]);
+                mp.speed = m[5];
+                mp.waitTime = m[6];
                 count++;
             }
         }
