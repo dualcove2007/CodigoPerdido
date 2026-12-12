@@ -1,7 +1,6 @@
 using System.Collections;
 using TMPro;
 using UnityEngine;
-using UnityEngine.Events;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.UI;
@@ -62,28 +61,57 @@ public static class GameFlow
         Time.timeScale = 0f;
         AudioManager.Play("gameover");
 
-        screen = BuildScreen("GameOverScreen", new Color(0.09f, 0f, 0.03f, 0.94f));
-        AddText(screen.transform, "Compilación fallida", 100, new Color(1f, 0.28f, 0.34f), new Vector2(0.5f, 0.74f), 1400, 150, true);
-        AddText(screen.transform, "error CS0001: " + reason, 40, new Color(1f, 0.85f, 0.85f), new Vector2(0.5f, 0.60f), 1600, 90, false);
-        AddText(screen.transform, "Build failed - 1 error(s), 0 warning(s)", 30, new Color(0.7f, 0.6f, 0.7f), new Vector2(0.5f, 0.52f), 1400, 60, false);
+        bool hasCheckpoint = continueFromCheckpoint != null;
+        screen = BuildScreen("GameOverScreen", new Color(0.12f, 0.0f, 0.03f, 0.93f));
+        float h = hasCheckpoint ? 900f : 780f;
+        var win = UIStyle.AddWindow(screen.transform, "Ventana", new Vector2(0.5f, 0.5f), Vector2.zero,
+                                    new Vector2(1180f, h), UIStyle.Red, "BUILD OUTPUT  —  ERROR");
+
+        float top = h * 0.5f;
+        var title = UIStyle.AddText(win, "Titulo", "COMPILACIÓN FALLIDA", 92, UIStyle.Red,
+                                    TextAlignmentOptions.Center, true, 6f);
+        UIStyle.Place(title.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0, top - 170f), new Vector2(1100, 120));
+        UIStyle.AddGlow(title, new Color(1f, 0.1f, 0.2f, 1f), 0.22f);
+
+        // caja de error estilo consola, con barra roja a la izquierda
+        var box = UIStyle.AddImage(win, "CajaError", UIStyle.RoundFill, new Color(0f, 0f, 0f, 0.45f));
+        UIStyle.Place(box.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0, top - 300f), new Vector2(1040, 150));
+        var bar = UIStyle.AddImage(box.transform, "Barra", UIStyle.RoundFill, UIStyle.Red);
+        bar.rectTransform.anchorMin = new Vector2(0, 0); bar.rectTransform.anchorMax = new Vector2(0, 1);
+        bar.rectTransform.pivot = new Vector2(0, 0.5f);
+        bar.rectTransform.anchoredPosition = new Vector2(8, 0);
+        bar.rectTransform.sizeDelta = new Vector2(8, -24);
+        var err = UIStyle.AddText(box.transform, "Error", "<color=#FF4757>error CS0001:</color> " + reason, 38,
+                                  UIStyle.Text, TextAlignmentOptions.MidlineLeft, false, 0f);
+        UIStyle.Stretch(err.rectTransform);
+        err.rectTransform.offsetMin = new Vector2(40, 8); err.rectTransform.offsetMax = new Vector2(-24, -8);
+        err.fontSize = 38;
+        err.enableAutoSizing = true; err.fontSizeMin = 26; err.fontSizeMax = 38;
+
+        var sum = UIStyle.AddText(win, "Resumen", "Build failed  ·  1 error(s)  ·  0 warning(s)", 28, UIStyle.TextDim,
+                                  TextAlignmentOptions.Center, false, 2f);
+        UIStyle.Place(sum.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0, top - 410f), new Vector2(1000, 50));
 
         Button first;
-        if (continueFromCheckpoint != null)
+        Vector2 size = new Vector2(760, 96);
+        float y0 = top - 520f, step = 118f;
+        if (hasCheckpoint)
         {
-            first = AddButton(screen.transform, "Continuar desde el checkpoint", new Vector2(0.5f, 0.38f), () =>
+            first = UIStyle.AddButton(win, "Continuar desde el checkpoint", new Vector2(0.5f, 0.5f), new Vector2(0, y0), size, UIStyle.Cyan, () =>
             {
                 AudioManager.Play("click");
                 HideScreen();
                 continueFromCheckpoint();
             });
-            AddButton(screen.transform, "Reiniciar nivel", new Vector2(0.5f, 0.26f), () => { AudioManager.Play("click"); ReloadCurrent(); });
-            AddButton(screen.transform, "Menú principal", new Vector2(0.5f, 0.14f), () => { AudioManager.Play("click"); GoToMenu(); });
+            UIStyle.AddButton(win, "Reiniciar nivel", new Vector2(0.5f, 0.5f), new Vector2(0, y0 - step), size, UIStyle.Gold, () => { AudioManager.Play("click"); ReloadCurrent(); });
+            UIStyle.AddButton(win, "Menú principal", new Vector2(0.5f, 0.5f), new Vector2(0, y0 - step * 2f), size, UIStyle.Magenta, () => { AudioManager.Play("click"); GoToMenu(); });
         }
         else
         {
-            first = AddButton(screen.transform, "Reintentar", new Vector2(0.5f, 0.36f), () => { AudioManager.Play("click"); ReloadCurrent(); });
-            AddButton(screen.transform, "Menú principal", new Vector2(0.5f, 0.23f), () => { AudioManager.Play("click"); GoToMenu(); });
+            first = UIStyle.AddButton(win, "Reintentar", new Vector2(0.5f, 0.5f), new Vector2(0, y0), size, UIStyle.Cyan, () => { AudioManager.Play("click"); ReloadCurrent(); });
+            UIStyle.AddButton(win, "Menú principal", new Vector2(0.5f, 0.5f), new Vector2(0, y0 - step), size, UIStyle.Magenta, () => { AudioManager.Play("click"); GoToMenu(); });
         }
+        UIStyle.FadeIn(win.gameObject);
         Select(first);
     }
 
@@ -98,7 +126,7 @@ public static class GameFlow
     }
 
     // ---------------------------------------------------------------- NIVEL COMPLETADO
-    /// <summary>Pantalla entre niveles: botón "Siguiente nivel" y "Menú principal".</summary>
+    /// <summary>Pantalla entre niveles: resumen del nivel, botón "Siguiente nivel" y "Menú principal".</summary>
     public static void ShowLevelComplete(string nextScene)
     {
         if (IsEnded) return;
@@ -106,18 +134,29 @@ public static class GameFlow
         Time.timeScale = 0f;
         AudioManager.Play("victory");
 
-        screen = BuildScreen("LevelCompleteScreen", new Color(0.02f, 0.06f, 0.10f, 0.95f));
-        AddText(screen.transform, "Nivel completado", 90, new Color(0.35f, 1f, 0.55f), new Vector2(0.5f, 0.70f), 1500, 140, true);
-        AddText(screen.transform, "Módulo compilado sin errores. Siguiente: El Servidor Corrupto.", 36, new Color(0.85f, 0.95f, 1f), new Vector2(0.5f, 0.58f), 1600, 70, false);
+        screen = BuildScreen("LevelCompleteScreen", new Color(0.01f, 0.06f, 0.07f, 0.94f));
+        var win = UIStyle.AddWindow(screen.transform, "Ventana", new Vector2(0.5f, 0.5f), Vector2.zero,
+                                    new Vector2(1180f, 800f), UIStyle.Green, "BUILD OUTPUT  —  OK");
 
-        var next = AddButton(screen.transform, "Siguiente nivel", new Vector2(0.5f, 0.40f), () =>
+        var title = UIStyle.AddText(win, "Titulo", "NIVEL COMPLETADO", 92, UIStyle.Green, TextAlignmentOptions.Center, true, 6f);
+        UIStyle.Place(title.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0, 260), new Vector2(1100, 120));
+        UIStyle.AddGlow(title, new Color(0.1f, 0.8f, 0.35f, 1f), 0.2f);
+
+        var sub = UIStyle.AddText(win, "Sub", "Módulo compilado sin errores.\nSiguiente: <color=#4DE6FF>El Servidor Corrupto</color>", 36,
+                                  UIStyle.Text, TextAlignmentOptions.Center, false, 1f);
+        UIStyle.Place(sub.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0, 150), new Vector2(1000, 110));
+
+        AddStatsRow(win, new Vector2(0, 20));
+
+        var next = UIStyle.AddButton(win, "Siguiente nivel", new Vector2(0.5f, 0.5f), new Vector2(0, -130), new Vector2(760, 96), UIStyle.Green, () =>
         {
             AudioManager.Play("click");
             HideScreen();
             Time.timeScale = 1f;
             LoadScene(nextScene);
         });
-        AddButton(screen.transform, "Menú principal", new Vector2(0.5f, 0.27f), () => { AudioManager.Play("click"); GoToMenu(); });
+        UIStyle.AddButton(win, "Menú principal", new Vector2(0.5f, 0.5f), new Vector2(0, -250), new Vector2(760, 96), UIStyle.Magenta, () => { AudioManager.Play("click"); GoToMenu(); });
+        UIStyle.FadeIn(win.gameObject);
         Select(next);
     }
 
@@ -129,19 +168,76 @@ public static class GameFlow
         Time.timeScale = 0f;
         AudioManager.Play("victory");
 
-        screen = BuildScreen("VictoryScreen", new Color(0.02f, 0.06f, 0.10f, 0.95f));
-        AddText(screen.transform, "Build completed successfully", 84, new Color(0.35f, 1f, 0.55f), new Vector2(0.5f, 0.82f), 1700, 130, true);
-        AddText(screen.transform, "11:59 p. m. — Proyecto entregado a tiempo.", 38, new Color(0.85f, 0.95f, 1f), new Vector2(0.5f, 0.70f), 1600, 70, false);
+        screen = BuildScreen("VictoryScreen", new Color(0.01f, 0.05f, 0.08f, 0.96f));
+        var win = UIStyle.AddWindow(screen.transform, "Ventana", new Vector2(0.5f, 0.5f), Vector2.zero,
+                                    new Vector2(1280f, 960f), UIStyle.Green, "BUILD COMPLETED SUCCESSFULLY  ✔");
+
+        var title = UIStyle.AddText(win, "Titulo", "BUILD COMPLETED SUCCESSFULLY", 66, UIStyle.Green, TextAlignmentOptions.Center, true, 4f);
+        UIStyle.Place(title.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0, 345), new Vector2(1200, 100));
+        UIStyle.AddGlow(title, new Color(0.1f, 0.8f, 0.35f, 1f), 0.2f);
+
+        var sub = UIStyle.AddText(win, "Sub", "11:59 p. m.  —  Proyecto entregado a tiempo.", 34, UIStyle.Gold,
+                                  TextAlignmentOptions.Center, false, 1f);
+        UIStyle.Place(sub.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0, 265), new Vector2(1100, 60));
+
+        var sep = UIStyle.AddImage(win, "Separador", UIStyle.White, new Color(UIStyle.Green.r, UIStyle.Green.g, UIStyle.Green.b, 0.35f), false);
+        UIStyle.Place(sep.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0, 215), new Vector2(900, 3));
+
+        var game = UIStyle.AddText(win, "Juego", "CÓDIGO PERDIDO", 72, UIStyle.Cyan, TextAlignmentOptions.Center, true, 8f);
+        UIStyle.Place(game.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0, 140), new Vector2(1100, 100));
+        UIStyle.AddGlow(game, new Color(0.0f, 0.5f, 0.8f, 1f), 0.18f);
 
         string credits =
-            "CÓDIGO PERDIDO\n\n" +
-            "Diseño, historia y programación\n" + CreditsAuthor + "\n\n" +
-            "Hecho con Unity\n\n" +
-            "Gracias por jugar";
-        AddText(screen.transform, credits, 40, new Color(1f, 0.95f, 0.8f), new Vector2(0.5f, 0.45f), 1400, 420, false);
+            "<size=28><color=#8C9EC7>DISEÑO, HISTORIA Y PROGRAMACIÓN</color></size>\n" +
+            "<size=44><color=#FFD966>" + CreditsAuthor + "</color></size>\n\n" +
+            "<size=28><color=#8C9EC7>HECHO CON</color></size>\n" +
+            "<size=44><color=#E6F0FF>Unity</color></size>";
+        var cr = UIStyle.AddText(win, "Creditos", credits, 40, UIStyle.Text, TextAlignmentOptions.Center, false, 2f);
+        UIStyle.Place(cr.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0, -35), new Vector2(1100, 250));
 
-        var menu = AddButton(screen.transform, "Menú principal", new Vector2(0.5f, 0.12f), () => { AudioManager.Play("click"); GoToMenu(); });
+        AddStatsRow(win, new Vector2(0, -215));
+
+        var thanks = UIStyle.AddText(win, "Gracias", "Gracias por jugar", 34, UIStyle.TextDim, TextAlignmentOptions.Center, false, 4f);
+        UIStyle.Place(thanks.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0, -298), new Vector2(900, 50));
+
+        var menu = UIStyle.AddButton(win, "Menú principal", new Vector2(0.5f, 0.5f), new Vector2(0, -375), new Vector2(760, 96), UIStyle.Cyan, () => { AudioManager.Play("click"); GoToMenu(); });
+        UIStyle.FadeIn(win.gameObject);
         Select(menu);
+    }
+
+    /// <summary>Fila con fragmentos, monedas y tiempo restante (si existen en la escena).</summary>
+    private static void AddStatsRow(RectTransform parent, Vector2 pos)
+    {
+        var gm = GameManager.Instance;
+        var lt = LevelTimer.Instance;
+        if (gm == null && lt == null) return;
+
+        var chips = new System.Collections.Generic.List<(string label, string value, Color c)>();
+        if (gm != null)
+        {
+            chips.Add(("FRAGMENTOS", gm.Fragments + "/" + gm.FragmentsRequired, UIStyle.Cyan));
+            chips.Add(("MONEDAS", gm.Coins.ToString(), UIStyle.Gold));
+        }
+        if (lt != null)
+        {
+            int secs = Mathf.Max(0, Mathf.FloorToInt(lt.Remaining));
+            chips.Add(("TIEMPO RESTANTE", (secs / 60).ToString("00") + ":" + (secs % 60).ToString("00"), UIStyle.Green));
+        }
+
+        float w = 300f, gap = 24f;
+        float total = chips.Count * w + (chips.Count - 1) * gap;
+        for (int i = 0; i < chips.Count; i++)
+        {
+            float x = -total * 0.5f + w * 0.5f + i * (w + gap) + pos.x;
+            var chip = UIStyle.AddImage(parent, "Stat_" + chips[i].label, UIStyle.RoundFill, new Color(0f, 0f, 0f, 0.35f));
+            UIStyle.Place(chip.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(x, pos.y), new Vector2(w, 110));
+            var ring = UIStyle.AddImage(chip.transform, "Borde", UIStyle.RoundRing, new Color(chips[i].c.r, chips[i].c.g, chips[i].c.b, 0.5f));
+            UIStyle.Stretch(ring.rectTransform);
+            var l = UIStyle.AddText(chip.transform, "Etiqueta", chips[i].label, 22, UIStyle.TextDim, TextAlignmentOptions.Center, false, 3f);
+            UIStyle.Place(l.rectTransform, new Vector2(0.5f, 1f), new Vector2(0, -26), new Vector2(w - 20, 30));
+            var v = UIStyle.AddText(chip.transform, "Valor", chips[i].value, 48, chips[i].c, TextAlignmentOptions.Center, true, 2f);
+            UIStyle.Place(v.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0, -14), new Vector2(w - 20, 64));
+        }
     }
 
     // ---------------------------------------------------------------- ESCENAS
@@ -214,6 +310,7 @@ public static class GameFlow
         img.color = bg;
         var rt = img.rectTransform;
         rt.anchorMin = Vector2.zero; rt.anchorMax = Vector2.one; rt.offsetMin = rt.offsetMax = Vector2.zero;
+        UIStyle.AddScreenFX(root.transform);
         return root;
     }
 
@@ -223,55 +320,6 @@ public static class GameFlow
         var es = new GameObject("EventSystem");
         es.AddComponent<EventSystem>();
         es.AddComponent<InputSystemUIInputModule>();
-    }
-
-    private static void AddText(Transform parent, string text, float size, Color color, Vector2 anchor, float w, float h, bool bold)
-    {
-        var go = new GameObject("Texto");
-        go.transform.SetParent(parent, false);
-        var t = go.AddComponent<TextMeshProUGUI>();
-        t.text = text;
-        t.fontSize = size;
-        t.color = color;
-        t.alignment = TextAlignmentOptions.Center;
-        t.raycastTarget = false;
-        if (bold) t.fontStyle = FontStyles.Bold;
-        var rt = t.rectTransform;
-        rt.anchorMin = rt.anchorMax = anchor;
-        rt.sizeDelta = new Vector2(w, h);
-        rt.anchoredPosition = Vector2.zero;
-    }
-
-    private static Button AddButton(Transform parent, string label, Vector2 anchor, UnityAction onClick)
-    {
-        var go = new GameObject("Boton_" + label);
-        go.transform.SetParent(parent, false);
-        var img = go.AddComponent<Image>();
-        img.color = new Color(0.16f, 0.12f, 0.30f, 1f);
-        var btn = go.AddComponent<Button>();
-        var colors = btn.colors;
-        colors.normalColor = new Color(0.16f, 0.12f, 0.30f, 1f);
-        colors.highlightedColor = new Color(0.35f, 0.25f, 0.65f, 1f);
-        colors.selectedColor = new Color(0.35f, 0.25f, 0.65f, 1f);
-        colors.pressedColor = new Color(0.55f, 0.40f, 0.90f, 1f);
-        btn.colors = colors;
-        btn.onClick.AddListener(onClick);
-        var rt = img.rectTransform;
-        rt.anchorMin = rt.anchorMax = anchor;
-        rt.sizeDelta = new Vector2(860, 100);
-        rt.anchoredPosition = Vector2.zero;
-
-        var tgo = new GameObject("Texto");
-        tgo.transform.SetParent(go.transform, false);
-        var t = tgo.AddComponent<TextMeshProUGUI>();
-        t.text = label;
-        t.fontSize = 46;
-        t.alignment = TextAlignmentOptions.Center;
-        t.color = Color.white;
-        t.raycastTarget = false;
-        var trt = t.rectTransform;
-        trt.anchorMin = Vector2.zero; trt.anchorMax = Vector2.one; trt.offsetMin = trt.offsetMax = Vector2.zero;
-        return btn;
     }
 
     private static void Select(Button b)
