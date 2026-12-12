@@ -88,6 +88,10 @@ public static class OrganizarNivel2
     static readonly float[] Barriers = { 43.2f, 52.8f };
     // Plataformas sólidas { x centro, altura de la superficie sobre el suelo, ancho }
     static readonly float[][] Platforms = { new[] { 17.5f, 4.2f, 3f }, new[] { 36.5f, 4.2f, 3f }, new[] { 68.3f, 4.2f, 3f } };   // 17.5 y 36.5 piden doble salto | 68.3: Zona 4, la del interruptor verde
+    // Paredes de cobertura para la pelea contra El Null (Zona 5): x de cada pared. Solidas, 3 de alto.
+    // Te escondes detras para evitar los proyectiles (los proyectiles se destruyen al chocar con ellas).
+    static readonly float[] CoverWalls = { 81.0f, 84.6f };
+    const float CoverHeight = 3f;
     // Plataformas glitch { x centro, altura superficie, ancho, 1 = empieza visible / 0 = invisible }
     // Zona 4: escalera alterna sobre los pinchos que sube a la plataforma del interruptor verde.
     static readonly float[][] GlitchPlatforms = { new[] { 63.3f, 1.8f, 2f, 1f }, new[] { 65.6f, 3.0f, 2f, 0f } };
@@ -488,6 +492,31 @@ public static class OrganizarNivel2
             {
                 GameObject go = MakePlatform("Plataforma_" + (i + 1).ToString("00"), platformsGroup, platformSprite,
                     Platforms[i][0], groundTop + Platforms[i][1], Platforms[i][2], groundLayer);
+                count++;
+            }
+        }
+
+        // Paredes de cobertura (Zona 5, jefe)
+        if (platformSprite != null)
+        {
+            for (int i = 0; i < CoverWalls.Length; i++)
+            {
+                float wallX = CoverWalls[i];
+                GameObject wall = NewGenerated("Pared_Cobertura_" + (i + 1).ToString("00"), platformsGroup,
+                    new Vector3(wallX, groundTop + CoverHeight * 0.5f, 0f));
+                if (groundLayer >= 0) wall.layer = groundLayer;
+                for (int k = 0; k < 3; k++)
+                {
+                    GameObject t = new GameObject("tile");
+                    t.transform.SetParent(wall.transform, false);
+                    t.transform.localPosition = new Vector3(0f, (k - 1) * 1f, 0f);
+                    t.transform.localRotation = Quaternion.Euler(0f, 0f, 90f);
+                    SpriteRenderer tsr = t.AddComponent<SpriteRenderer>();
+                    tsr.sprite = platformSprite;
+                    tsr.sortingOrder = 2;
+                }
+                BoxCollider2D wbox = wall.AddComponent<BoxCollider2D>();
+                wbox.size = new Vector2(PlatformThickness, CoverHeight);
                 count++;
             }
         }

@@ -17,6 +17,10 @@ public class LevelPortal : MonoBehaviour
     private SpriteRenderer sr;
     private bool open;
     private bool used;
+    private bool lockedByBoss;
+
+    /// <summary>Un jefe lo llama para que el portal ignore los fragmentos y solo se abra con Open().</summary>
+    public void LockUntilBoss() { lockedByBoss = true; }
 
     private void Awake()
     {
@@ -33,7 +37,7 @@ public class LevelPortal : MonoBehaviour
         if (openWhenAllFragments && gm != null)
         {
             gm.OnFragmentsChanged += OnFragments;
-            if (gm.HasAllFragments) Open();
+            if (gm.HasAllFragments && !lockedByBoss) Open();
         }
     }
 
@@ -44,7 +48,7 @@ public class LevelPortal : MonoBehaviour
 
     private void OnFragments(int current, int required)
     {
-        if (current >= required) Open();
+        if (current >= required && !lockedByBoss) Open();
     }
 
     private void SetOpen(bool value)

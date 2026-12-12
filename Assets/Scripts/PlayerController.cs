@@ -57,6 +57,11 @@ public class PlayerController : MonoBehaviour
     {
         rb = GetComponent<Rigidbody2D>();
         col = GetComponent<Collider2D>();
+
+        // Sin fricción: al rozar una pared o plataforma en el aire no se queda pegado, resbala.
+        PhysicsMaterial2D slippery = new PhysicsMaterial2D("SinFriccion") { friction = 0f, bounciness = 0f };
+        col.sharedMaterial = slippery;
+        if (rb != null) rb.sharedMaterial = slippery;
         if (spriteRenderer == null) spriteRenderer = GetComponentInChildren<SpriteRenderer>();
 
         moveAction = new InputAction("Move", InputActionType.Value);

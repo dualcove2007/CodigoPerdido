@@ -79,6 +79,13 @@ public class BossProjectile : MonoBehaviour
     private void OnTriggerEnter2D(Collider2D other)
     {
         if (damage <= 0) return;
+
+        // Las plataformas y el suelo (capa "Ground") sirven de cobertura: el proyectil se destruye al chocar.
+        if (!other.isTrigger && other.gameObject.layer == LayerMask.NameToLayer("Ground"))
+        {
+            Destroy(gameObject);
+            return;
+        }
         var ph = other.GetComponentInParent<PlayerHealth>();
         if (ph == null || ph.IsInvulnerable) return;
         ph.TakeDamage(damage, transform.position);
