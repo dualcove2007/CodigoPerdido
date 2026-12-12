@@ -35,6 +35,17 @@ public class TouchControls : MonoBehaviour
         new GameObject("TouchControls").AddComponent<TouchControls>();
     }
 
+    // ---- TAMAÑOS (en unidades del canvas de referencia 1920x1080). Ajusta aquí a tu gusto ----
+    private const float ArrowSize = 260f;    // lado de cada flecha  (antes 150)
+    private const float ArrowGap = 70f;      // espacio entre las dos flechas (antes 30)
+    private const float ArrowBottomMargin = 20f; // distancia de las flechas al borde inferior (0 = totalmente pegadas)
+    private const float ArrowLeftMargin = 20f;  // distancia de las flechas al borde izquierdo (más = más a la derecha)
+    private const float Margin = 70f;        // distancia al borde de la pantalla
+    private const float JumpWidth = 340f;    // botón SALTO (antes 260x200)
+    private const float JumpHeight = 260f;
+    private const float EButtonSize = 190f;  // botón E (antes 140)
+    private const float ButtonGap = 40f;     // espacio entre SALTO y E
+
     private PlayerController player;
     private GameObject panel;
     private bool left, right;
@@ -99,15 +110,16 @@ public class TouchControls : MonoBehaviour
         }
 
         // izquierda / derecha (abajo a la izquierda)
-        MakeButton("<", new Vector2(0f, 0f), new Vector2(150, 150), new Vector2(60, 60), 90,
+        MakeButton("<", new Vector2(0f, 0f), new Vector2(ArrowSize, ArrowSize), new Vector2(ArrowLeftMargin, ArrowBottomMargin), ArrowSize * 0.6f,
             () => left = true, () => left = false);
-        MakeButton(">", new Vector2(0f, 0f), new Vector2(150, 150), new Vector2(240, 60), 90,
+        MakeButton(">", new Vector2(0f, 0f), new Vector2(ArrowSize, ArrowSize), new Vector2(ArrowLeftMargin + ArrowSize + ArrowGap, ArrowBottomMargin), ArrowSize * 0.6f,
             () => right = true, () => right = false);
 
-        // saltar (abajo a la derecha) y E (encima)
-        MakeButton("SALTO", new Vector2(1f, 0f), new Vector2(260, 200), new Vector2(-60, 60), 54,
+        // saltar (abajo a la derecha) y E (encima, centrado sobre el salto)
+        MakeButton("SALTO", new Vector2(1f, 0f), new Vector2(JumpWidth, JumpHeight), new Vector2(-Margin, Margin), 70,
             JumpDown, JumpUp);
-        MakeButton("E", new Vector2(1f, 0f), new Vector2(140, 140), new Vector2(-120, 290), 70,
+        float eX = -Margin - (JumpWidth - EButtonSize) * 0.5f;
+        MakeButton("E", new Vector2(1f, 0f), new Vector2(EButtonSize, EButtonSize), new Vector2(eX, Margin + JumpHeight + ButtonGap), 90,
             () => SendKey(Key.E, true), () => SendKey(Key.E, false));
     }
 
