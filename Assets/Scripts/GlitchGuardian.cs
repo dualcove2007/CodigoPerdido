@@ -5,7 +5,7 @@ using UnityEngine.Events;
 /// <summary>
 /// Glitch Guardián (mini jefe del nivel 1). Estatua corrupta con un ojo en el pecho.
 /// Ataques: golpe al suelo (ondas de choque) y lanzamiento de bloques de píxeles.
-/// Cuando el ojo se abre es vulnerable: pisarlo le quita 1 golpe. 3 golpes y cae.
+/// Cuando el ojo se abre es vulnerable: pisarlo le quita 1 golpe. 9 golpes en 3 fases (se desliza, salta y hace llover bloques).
 /// Al caer suelta el fragmento (fragmentReward) y lanza onDefeated.
 /// </summary>
 [RequireComponent(typeof(Collider2D))]
@@ -17,7 +17,11 @@ public class GlitchGuardian : MonoBehaviour, IBoss
     [SerializeField] private Sprite blockSprite;
 
     [Header("Combate")]
-    [SerializeField] private int hitsToDefeat = 3;
+    [Tooltip("Golpes totales. Se reparten en 3 fases.")]
+    [SerializeField, Min(3)] private int maxHits = 9;
+    [Header("Movimiento")]
+    [SerializeField] private float leftRange = 2.5f;
+    [SerializeField] private float rightRange = 1.0f;
     [Tooltip("Segundos que el ojo permanece abierto.")]
     [SerializeField] private float vulnerableTime = 4f;
     [SerializeField] private float stompTolerance = 0.4f;
@@ -38,7 +42,11 @@ public class GlitchGuardian : MonoBehaviour, IBoss
     private bool active, vulnerable, defeated, gotHit;
     private float nextHitTime;
 
-    private float Speed => 1f + 0.3f * hits;
+    private float Speed => 1f + 0.12f * hits;
+    private int Phase => Mathf.Min(2, hits * 3 / maxHits);
+    private float homeX;
+    private float MinX => homeX - leftRange;
+    private float MaxX => homeX + rightRange;
 
     private void Awake()
     {
@@ -51,6 +59,7 @@ public class GlitchGuardian : MonoBehaviour, IBoss
     private void Start()
     {
         basePos = transform.position;
+        homeX = basePos.x;
         groundY = col.bounds.min.y;
         var ph = FindFirstObjectByType<PlayerHealth>();
         if (ph != null) player = ph.transform;
@@ -61,8 +70,8 @@ public class GlitchGuardian : MonoBehaviour, IBoss
     {
         if (active) return;
         active = true;
-        bar = BossHealthBar.Create("GLITCH GUARDIÁN", hitsToDefeat);
-        bar.SetValue(hitsToDefeat);
+        bar = BossHealthBar.Create("GLITCH GUARDIÁN", maxHits);
+        bar.SetValue(maxHits);
         AudioManager.PlayMusicTrack("music_boss");
         AudioManager.Play("boss_roar");
         StartCoroutine(Fight());
@@ -77,26 +86,116 @@ public class GlitchGuardian : MonoBehaviour, IBoss
     private IEnumerator Fight()
     {
         yield return new WaitForSeconds(1.4f);
-        bool punchNext = true;
         while (!defeated)
         {
-            int n = hits >= 2 ? 2 : 1;
-            for (int i = 0; i < n; i++)
+            int phase = Phase;
+            if (phase == 0)
             {
-                yield return punchNext ? Punch() : Throw();
-                punchNext = !punchNext;
-                yield return new WaitForSeconds(0.4f / Speed);
+                yield return Punch();
+                yield return Pause();
+                yield return Throw(3);
             }
+            else if (phase == 1)
+            {
+                yield return Slide(Random.Range(MinX, MaxX), 3.5f);
+                yield return Punch();
+                yield return Rain(4);
+                yield return Slide(Random.Range(MinX, MaxX), 3.5f);
+                yield return Throw(5);
+            }
+            else
+            {
+                yield return Leap(PlayerTargetX());
+                yield return Punch();
+                yield return Rain(6);
+                yield return Throw(6);
+                yield return Leap(PlayerTargetX());
+                yield return Punch();
+                yield return Rain(5);
+            }
+            yield return Pause();
 
             yield return Vulnerable();
 
             if (gotHit)
             {
                 gotHit = false;
+                int before = (hits - 1) * 3 / maxHits;
                 yield return Hurt();
-                if (hits >= hitsToDefeat) { yield return Defeat(); yield break; }
+                if (hits >= maxHits) { yield return Defeat(); yield break; }
+                if (Phase != Mathf.Min(2, before))
+                {
+                    AudioManager.Play("boss_roar");
+                    BossProjectile.Burst(transform.position + Vector3.up, 30, new[] { new Color(0.7f, 0.3f, 1f), new Color(0.3f, 1f, 1f), Color.white });
+                    yield return Shake(0.7f, 0.1f);
+                }
             }
-            yield return new WaitForSeconds(0.5f / Speed);
+            yield return new WaitForSeconds(0.4f / Speed);
+        }
+    }
+
+    private IEnumerator Pause() { yield return new WaitForSeconds(0.4f / Speed); }
+
+    private float PlayerTargetX()
+    {
+        float x = player != null ? player.position.x : homeX;
+        return Mathf.Clamp(x, MinX - 4f, MaxX);   // puede saltar hacia el jugador, pero nunca más allá de su límite derecho
+    }
+
+    private IEnumerator Slide(float x, float speed)
+    {
+        x = Mathf.Clamp(x, MinX, MaxX);
+        Pose(2);
+        while (!defeated && Mathf.Abs(basePos.x - x) > 0.03f)
+        {
+            basePos.x = Mathf.MoveTowards(basePos.x, x, speed * Speed * Time.deltaTime);
+            transform.position = basePos;
+            yield return null;
+        }
+        Pose(0);
+    }
+
+    // Salto en arco hacia el jugador; al caer suelta ondas de choque.
+    private IEnumerator Leap(float targetX)
+    {
+        Pose(2);
+        AudioManager.Play("boss_charge", 0.8f);
+        yield return Shake(0.5f / Speed, 0.05f);
+
+        float x0 = basePos.x, y0 = basePos.y;
+        float T = 0.85f / Speed, t = 0f;
+        AudioManager.Play("throw", 0.9f, 0.7f);
+        while (t < T)
+        {
+            t += Time.deltaTime;
+            float u = Mathf.Clamp01(t / T);
+            basePos.x = Mathf.Lerp(x0, targetX, u);
+            transform.position = new Vector3(basePos.x, y0 + 4f * 3.2f * u * (1f - u), basePos.z);
+            yield return null;
+        }
+        basePos.x = targetX;
+        transform.position = basePos;
+
+        Pose(3);
+        AudioManager.Play("slam");
+        SpawnWave(-1, 8f);
+        SpawnWave(1, 8f);
+        yield return Shake(0.3f, 0.1f);
+        yield return new WaitForSeconds(0.3f);
+        Pose(0);
+    }
+
+    // Bloques que caen del cielo cerca del jugador (las paredes de cobertura los detienen).
+    private IEnumerator Rain(int count)
+    {
+        AudioManager.Play("glitch");
+        for (int i = 0; i < count; i++)
+        {
+            float px = player != null ? player.position.x : homeX;
+            float x = px + Random.Range(-3f, 3f);
+            Vector2 pos = new Vector2(x, groundY + 7f);
+            BossProjectile.Spawn(blockSprite, pos, new Vector2(0f, -2f), 10f, 1, 4f, false, groundY, 270f);
+            yield return new WaitForSeconds(0.25f / Speed);
         }
     }
 
@@ -108,7 +207,7 @@ public class GlitchGuardian : MonoBehaviour, IBoss
 
         Pose(3);
         AudioManager.Play("slam");
-        float sp = 7f * (1f + 0.15f * hits);
+        float sp = 7f * (1f + 0.07f * hits);
         SpawnWave(-1, sp);
         SpawnWave(1, sp);
         yield return Shake(0.25f, 0.08f);
@@ -119,14 +218,14 @@ public class GlitchGuardian : MonoBehaviour, IBoss
     private void SpawnWave(int dir, float speed)
     {
         Vector2 pos = new Vector2(transform.position.x + dir * 1.3f, groundY + 0.22f);
-        BossProjectile.Spawn(waveSprite, pos, new Vector2(dir * speed, 0f), 0f, 1, 3.5f, dir < 0);
+        BossProjectile p = BossProjectile.Spawn(waveSprite, pos, new Vector2(dir * speed, 0f), 0f, 1, 3.5f, dir < 0);
+        p.ignoreBelowY = groundY + 0.1f;   // el suelo no la detiene, las paredes sí
     }
 
-    private IEnumerator Throw()
+    private IEnumerator Throw(int n)
     {
         Pose(2);
         yield return new WaitForSeconds(0.5f / Speed);
-        int n = 2 + hits;
         for (int i = 0; i < n; i++)
         {
             Pose(3);
@@ -151,7 +250,7 @@ public class GlitchGuardian : MonoBehaviour, IBoss
         vulnerable = true;
         Pose(1);
         AudioManager.Play("boss_eye");
-        float dur = Mathf.Max(2.5f, vulnerableTime - 0.5f * hits);
+        float dur = Mathf.Max(2.2f, vulnerableTime - 0.25f * hits);
         float t = 0f;
         while (t < dur && vulnerable)
         {
@@ -232,7 +331,7 @@ public class GlitchGuardian : MonoBehaviour, IBoss
                 hits++;
                 gotHit = true;
                 vulnerable = false;
-                if (bar != null) bar.SetValue(hitsToDefeat - hits);
+                if (bar != null) bar.SetValue(maxHits - hits);
             }
             else
             {

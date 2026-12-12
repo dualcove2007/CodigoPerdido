@@ -12,6 +12,8 @@ public class BossProjectile : MonoBehaviour
     private float life;
     private float floorY = float.NegativeInfinity;
     private float spin;
+    /// <summary>Ignora colisiones con cosas de la capa Ground cuya cara de arriba esté por debajo de esta Y (el suelo, para las ondas).</summary>
+    public float ignoreBelowY = float.NegativeInfinity;
 
     private static Sprite pixelSprite;
 
@@ -81,7 +83,7 @@ public class BossProjectile : MonoBehaviour
         if (damage <= 0) return;
 
         // Las plataformas y el suelo (capa "Ground") sirven de cobertura: el proyectil se destruye al chocar.
-        if (!other.isTrigger && other.gameObject.layer == LayerMask.NameToLayer("Ground"))
+        if (!other.isTrigger && other.gameObject.layer == LayerMask.NameToLayer("Ground") && other.bounds.max.y > ignoreBelowY)
         {
             Destroy(gameObject);
             return;

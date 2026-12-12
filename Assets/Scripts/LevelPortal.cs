@@ -74,7 +74,8 @@ public class LevelPortal : MonoBehaviour
         AudioManager.Play("portal");
         if (LevelTimer.Instance != null) LevelTimer.Instance.StopTimer();
 
-        if (Application.CanStreamedLevelBeLoaded(nextSceneName)) GameFlow.LoadScene(nextSceneName);
-        else GameFlow.ShowVictory();   // todavía no existe el siguiente nivel
+        // Si hay siguiente nivel: pantalla "Nivel completado" con botón "Siguiente nivel". Si no: créditos.
+        if (Application.CanStreamedLevelBeLoaded(nextSceneName)) GameFlow.ShowLevelComplete(nextSceneName);
+        else Cutscene.PlayEnding(GameFlow.ShowVictory);   // final en la habitación y luego los créditos
     }
 }

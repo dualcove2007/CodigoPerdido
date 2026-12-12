@@ -34,6 +34,7 @@ public static class OrganizarNivel
 
     // Enemigos (la zona de Byte, X 61-73, se deja libre de bugs rastreros para que hable tranquilo)
     static readonly float[] BugX = { 14f, 18f, 30f, 35.5f, 42.5f, 51f, 55.5f, 74f, 88f, 91f };
+    const float EnemySpeed = 3.2f;                                       // igual que en el nivel 2
     const float BugPatrolDistance = 1.5f;                                // solo para los bugs NUEVOS
     static readonly float[] FlyingBugX = { 50f, 62f, 86f };
     const float FlyingBugHeight = 2.8f;                                  // altura media sobre el suelo
@@ -74,6 +75,10 @@ public static class OrganizarNivel
         new[] { 55.5f, 3.0f, 4f },                                                                                  // Z3: sobre ella, el fragmento
         new[] { 63f, 2.6f, 3f }, new[] { 72f, 2.6f, 3f },                                                           // Z4
     };
+    // Paredes de cobertura contra el Glitch Guardián (junto al portal): x de cada pared. Solidas, 3 de alto.
+    // Te escondes a su derecha (lado del portal): las ondas y los bloques del jefe se destruyen al chocar con ellas.
+    static readonly float[] CoverWalls = { 90.4f };
+    const float CoverHeight = 3f;
     // Plataformas glitch { x centro, altura superficie, ancho, 1 = empieza visible / 0 = empieza invisible }
     static readonly float[][] GlitchPlatforms =
     {
@@ -175,6 +180,7 @@ public static class OrganizarNivel
         {
             Reparent(bugs[i].transform, groups[gEnemigos]);
             Rename(bugs[i].gameObject, "BugRastrero_" + (i + 1).ToString("00"));
+            Undo.RecordObject(bugs[i], UndoName); bugs[i].speed = EnemySpeed;
             if (i < BugX.Length) PlaceOnGround(bugs[i].transform, BugX[i], groundTop);
             else { Debug.LogWarning("[Organizar] No hay posición para " + bugs[i].name + " (agrega más valores a BugX).", bugs[i]); warnings++; }
         }
@@ -183,6 +189,7 @@ public static class OrganizarNivel
         {
             Reparent(flyers[i].transform, groups[gEnemigos]);
             Rename(flyers[i].gameObject, "BugVolador_" + (i + 1).ToString("00"));
+            Undo.RecordObject(flyers[i], UndoName); flyers[i].speed = EnemySpeed;
             if (i < FlyingBugX.Length) PlaceAt(flyers[i].transform, FlyingBugX[i], groundTop + FlyingBugHeight);
             else { Debug.LogWarning("[Organizar] No hay posición para " + flyers[i].name, flyers[i]); warnings++; }
         }
@@ -422,6 +429,30 @@ public static class OrganizarNivel
             {
                 GameObject go = MakePlatform("Plataforma_" + (i + 1).ToString("00"), platformsGroup, platformSprite,
                     Platforms[i][0], groundTop + Platforms[i][1], Platforms[i][2], groundLayer);
+                count++;
+            }
+        }
+
+        // Paredes de cobertura (Zona 5, jefe)
+        if (platformSprite != null)
+        {
+            for (int i = 0; i < CoverWalls.Length; i++)
+            {
+                GameObject wall = NewGenerated("Pared_Cobertura_" + (i + 1).ToString("00"), platformsGroup,
+                    new Vector3(CoverWalls[i], groundTop + CoverHeight * 0.5f, 0f));
+                if (groundLayer >= 0) wall.layer = groundLayer;
+                for (int k = 0; k < 3; k++)
+                {
+                    GameObject t = new GameObject("tile");
+                    t.transform.SetParent(wall.transform, false);
+                    t.transform.localPosition = new Vector3(0f, (k - 1) * 1f, 0f);
+                    t.transform.localRotation = Quaternion.Euler(0f, 0f, 90f);
+                    SpriteRenderer tsr = t.AddComponent<SpriteRenderer>();
+                    tsr.sprite = platformSprite;
+                    tsr.sortingOrder = 2;
+                }
+                BoxCollider2D wbox = wall.AddComponent<BoxCollider2D>();
+                wbox.size = new Vector2(PlatformThickness, CoverHeight);
                 count++;
             }
         }

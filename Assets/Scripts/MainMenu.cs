@@ -26,7 +26,8 @@ public class MainMenu : MonoBehaviour
     {
         AudioManager.Play("click");
         Time.timeScale = 1f;
-        SceneManager.LoadScene(gameSceneName);
+        // Intro en la habitación y luego el nivel 1
+        Cutscene.PlayIntro(() => SceneManager.LoadScene(gameSceneName));
     }
 
     public void ShowInstructions()

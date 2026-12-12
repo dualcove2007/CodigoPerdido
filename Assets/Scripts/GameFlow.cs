@@ -97,6 +97,30 @@ public static class GameFlow
         if (EventSystem.current != null) EventSystem.current.SetSelectedGameObject(null);
     }
 
+    // ---------------------------------------------------------------- NIVEL COMPLETADO
+    /// <summary>Pantalla entre niveles: botón "Siguiente nivel" y "Menú principal".</summary>
+    public static void ShowLevelComplete(string nextScene)
+    {
+        if (IsEnded) return;
+        IsEnded = true;
+        Time.timeScale = 0f;
+        AudioManager.Play("victory");
+
+        screen = BuildScreen("LevelCompleteScreen", new Color(0.02f, 0.06f, 0.10f, 0.95f));
+        AddText(screen.transform, "Nivel completado", 90, new Color(0.35f, 1f, 0.55f), new Vector2(0.5f, 0.70f), 1500, 140, true);
+        AddText(screen.transform, "Módulo compilado sin errores. Siguiente: El Servidor Corrupto.", 36, new Color(0.85f, 0.95f, 1f), new Vector2(0.5f, 0.58f), 1600, 70, false);
+
+        var next = AddButton(screen.transform, "Siguiente nivel", new Vector2(0.5f, 0.40f), () =>
+        {
+            AudioManager.Play("click");
+            HideScreen();
+            Time.timeScale = 1f;
+            LoadScene(nextScene);
+        });
+        AddButton(screen.transform, "Menú principal", new Vector2(0.5f, 0.27f), () => { AudioManager.Play("click"); GoToMenu(); });
+        Select(next);
+    }
+
     // ---------------------------------------------------------------- VICTORIA
     public static void ShowVictory()
     {
